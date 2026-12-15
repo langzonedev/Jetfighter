@@ -19,3 +19,6 @@ Operator explicitly prioritised fun over simulation. Removed airborne speed/alti
 
 ## v0.3.1 — smooth locked camera
 Operator reported chaotic snap-back and jerky motion in v0.3.0 (CI 49541476843 passed). Replaced attitude reset with continuous rate response, bounded angular acceleration and neutral attitude hold; continuous roll/loop remains available. Aircraft-relative camera follows full pitch/bank/heading, with terrain clearance only and mild boost movement. Interpolate fixed-step poses for rendering. Checks exercise inverted release, full rotations, camera alignment and wrap interpolation. Subjective physical-device motion remains open. No Arcade promotion.
+
+## v0.3.2 — hands-off flight
+Operator liked powered control/roll/loop feel but still observed snap-back at release. Neutral input now brakes all three angular rates monotonically, including previously persistent bank-induced heading changes, with no horizon target. Active deflection/boost/camera tuning preserved. Browser regression v0.3.1 failed on timing-sensitive desktop heading assertion despite branch Pages success; replaced fixed delay with observed heading and added real browser release telemetry, plus deterministic release sweep. Exact v0.3.2 CI and physical-device acceptance still required. No Arcade promotion.

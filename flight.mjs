@@ -41,15 +41,23 @@ export function step(s,cmd,dt){
   const desiredRoll=mix(shaped(roll)*2.85,clamp(wrap(bankTarget-s.bank)*3.4,-2.85,2.85),assist)*authority;
   const desiredPitch=mix(shaped(pitch)*1.85,clamp(wrap(pitchTarget-s.pitch)*3.8,-1.85,1.85),assist)*authority;
   const rate=(a,b,k,limit)=>a+clamp((b-a)*(1-Math.exp(-k*dt)),-limit*dt,limit*dt);
-  s.rollRate=rate(s.rollRate,desiredRoll,9,11);
-  s.pitchRate=rate(s.pitchRate,desiredPitch,9,12);
+  // Stick release is a short, monotonic angular brake, not an attitude target.
+  // At full deflection the residual rotation is under ~6 degrees, and
+  // a neutral axis can never reverse direction or seek the world horizon.
+  const brake=(v,k)=>{const next=v*Math.exp(-k*dt);return Math.abs(next)<.0001?0:next;};
+  s.rollRate=Math.abs(roll)<.001?brake(s.rollRate,30):rate(s.rollRate,desiredRoll,9,11);
+  s.pitchRate=Math.abs(pitch)<.001?brake(s.pitchRate,30):rate(s.pitchRate,desiredPitch,9,12);
   s.bank=wrap(s.bank+s.rollRate*dt);
   s.pitch=wrap(s.pitch+s.pitchRate*dt);
   s.rolling=Math.abs(roll)>.92&&Math.abs(pitch)<.28;
   s.looping=Math.abs(pitch)>.92&&Math.abs(roll)<.28;
   const rollSuppression=1-clamp((Math.abs(s.rollRate)-.45)/1.6,0,1);
-  const desiredTurn=Math.sin(s.bank)*Math.max(0,Math.cos(s.pitch))*(.45+.88*Math.max(0,pitch)+.22*s.boost)*authority*rollSuppression;
-  s.turnRate=rate(s.turnRate??0,desiredTurn,6,4.5);
+  // Releasing the flight stick also releases coordinated yaw. Otherwise a
+  // banked jet keeps swinging the entire view after the player lets go.
+  // The gate is continuous, preserves full-input turning and permits fine trim.
+  const steering=clamp(Math.hypot(roll,pitch)*3,0,1);
+  const desiredTurn=Math.sin(s.bank)*Math.max(0,Math.cos(s.pitch))*(.45+.88*Math.max(0,pitch)+.22*s.boost)*authority*rollSuppression*steering;
+  s.turnRate=steering<.001?brake(s.turnRate??0,24):rate(s.turnRate??0,desiredTurn,6,4.5);
   s.heading=wrap(s.heading+s.turnRate*dt);
   // Idle feels heavy, but never disables the player's ability to recover.
   const sink=(1-s.throttle)*clamp((105-s.speed)/90,0,1)*32;

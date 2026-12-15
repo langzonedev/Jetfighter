@@ -1,6 +1,6 @@
 # Jetfighter — Lang Systems
 
-**Flight lab v0.3.1 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
+**Flight lab v0.3.2 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
 
 A bright coastal free-flight sandbox with an original stylised F-35A-inspired mesh. Fly from the runway or start airborne; learn the handling before combat is considered. Arcade flight approximation, not a simulator or flight training aid.
 
@@ -34,3 +34,6 @@ Supersedes v0.2.0 manoeuvre entry restrictions: full single-axis deflection imme
 
 ### v0.3.1 — locked chase camera and smooth attitude control
 Supersedes automatic self-levelling. Releasing the stick smoothly stops rotation and holds the resulting attitude; counter-steer to level out. Small deflections are finely graduated and full deflections permit continuous rolls/loops. Diagonal bank/pull blends into a coordinated turn. The camera rides the jet's actual local rear frame, including roll, with a restrained boost boom/FOV change and terrain clearance. Interpolated rendering shares one aircraft pose with the camera.
+
+### v0.3.2 — hands-off flight
+Releasing the flight stick smoothly brakes pitch, roll and coordinated yaw within a short interval. It holds the resulting heading and attitude rather than continuing to bank-turn or seeking a level view. Powered flight and the aircraft-relative camera remain unchanged. Counter-steer to adjust attitude. Check the footer version after reopening; installed PWAs may still show the previous offline cache until all instances close.

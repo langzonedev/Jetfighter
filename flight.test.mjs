@@ -40,4 +40,28 @@ let rescue=Object.assign(spawn(true),{y:45,speed:110,pitch:-.45,vy:-45});run(res
 let near=Object.assign(spawn(true),{y:9,pitch:1.48,speed:75});chasePose(near,cam,0,true);assert.ok(cameraSpace(cam,[near.x,near.y,near.z])[2]>8);
 const prev=Object.assign(high(),{bank:3.13,pitch:-3.13,x:0}),curr=Object.assign(high(),{bank:-3.13,pitch:3.13,x:10}),mid=interpolateFlight(prev,curr,.5);assert.ok(Math.abs(Math.abs(mid.bank)-Math.PI)<.001&&Math.abs(Math.abs(mid.pitch)-Math.PI)<.001&&mid.x===5);
 let k=high();for(let n=0;n<12000;n++){step(k,{roll:Math.sin(n/300),pitch:Math.cos(n/700)*.6,throttle:.7},1/120);if(k.crash)break;}assert.ok(Object.values(k).every(v=>typeof v!=='number'||Number.isFinite(v)));
-console.log('Smooth attitude, continuous manoeuvres, rigid camera, interpolation and boost recovery checks passed');
+
+// Release must not recenter or keep sweeping the camera. Exercise both
+// axes, both signs, diagonal turns and full throttle at normal/inverted poses.
+for(const sign of [-1,1])for(const [roll,pitch] of [[sign,0],[0,sign],[sign,sign],[sign*.45,sign*.35]])for(const throttle of [0,.65,1]){
+ const s=high();run(s,{roll,pitch,throttle},.8);
+ const at={...s};chasePose(s,cam,0,true);
+ const initialRight=[...cam.right],initialForward=[...cam.forward];
+ let last={...s};
+ for(let n=0;n<120;n++){
+  step(s,{roll:0,pitch:0,throttle},1/120);chasePose(s,cam,1/120);
+  for(const key of ['bank','pitch','heading']){
+   const rk=key==='bank'?'rollRate':key==='pitch'?'pitchRate':'turnRate';
+   assert.ok(Math.abs(s[rk])<=Math.abs(last[rk])+1e-9&&s[rk]*last[rk]>=-1e-12);
+   assert.ok(Math.abs(wrap(s[key]-at[key]))<.13);
+  }
+  assert.ok(cameraSpace(cam,[s.x,s.y,s.z])[2]>8);
+  last={...s};
+ }
+ assert.ok(Math.abs(s.rollRate)+Math.abs(s.pitchRate)+Math.abs(s.turnRate)<.001);
+ assert.ok(cam.right.reduce((a,x,i)=>a+x*initialRight[i],0)>.98&&cam.forward.reduce((a,x,i)=>a+x*initialForward[i],0)>.98);
+ const settled={...s};run(s,{roll:0,pitch:0,throttle},1);
+ assert.ok(['bank','pitch','heading'].every(k=>Math.abs(wrap(s[k]-settled[k]))<.001));
+}
+
+console.log('Smooth attitude, hands-off angular hold, rigid camera and boost recovery checks passed');

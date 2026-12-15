@@ -12,3 +12,5 @@
 - v0.3.0 supersedes v0.2.0 entry gates: immediate airborne full-axis roll/loop regardless of speed or altitude; diagonal bank/pull tightens turn; boost saves a recoverable low-altitude dive, idle retains control; no automatic terrain avoidance. Camera and visual/audio cues reinforce speed, no extra controls. Device feel is an explicit human gate.
 
 - v0.3.1: release stops rotation without forcing attitude to centre; no angular discontinuity across full rolls/loops or wrap; chase camera retains jet-relative alignment throughout manoeuvres, with restrained thrust movement and terrain clearance. Device motion comfort remains open.
+
+- v0.3.2: full release at partial/full deflection, diagonal, either sign and idle/boost must not reverse angular rates, recenter, or sustain heading sweep; settle with minimal additional angle and keep the chase frame aligned. Verify actual pointer/keyboard release in browser and on device.

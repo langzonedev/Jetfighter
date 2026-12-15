@@ -1,6 +1,6 @@
 # Jetfighter — Lang Systems
 
-**Flight lab v0.1.1 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
+**Flight lab v0.2.0 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
 
 A bright coastal free-flight sandbox with an original stylised F-35A-inspired mesh. Fly from the runway or start airborne; learn the handling before combat is considered. Arcade flight approximation, not a simulator or flight training aid.
 
@@ -25,3 +25,6 @@ Workflow validates then uploads static files to Pages. If automatic enablement i
 
 ### v0.1.1 — flight feel
 Inverted pitch follows aircraft-stick convention on touch and keyboard. A closer, aircraft-relative chase boom removes extra distance caused by world-position damping, while a wider, speed-responsive rectilinear lens preserves scenery without strong fisheye distortion. Close all game tabs or the installed app and reopen after deployment to activate the new offline cache.
+
+### v0.2.0 — aerobatic flight envelope
+Small stick deflections bank and pitch normally. Hold full sideways input with pitch neutral for a continuous axial roll; hold full pull or push with bank neutral for a continuous loop when speed and altitude allow. Combine bank and pull to tighten a coordinated turn without triggering an axial roll. Release to recover toward level. Zero thrust now decays toward zero airspeed, with sink and reduced authority; full thrust/afterburner rebuild energy. Climb and manoeuvre loads cost speed; gravity helps acceleration in a dive. These are intentionally arcade approximations. Start high and fast to explore aerobatics. Keyboard full deflection also triggers sustained manoeuvres. No additional HUD controls.

@@ -6,3 +6,5 @@
 - No weapons, no arcade publication. Human acceptance and independent reviewer gate remain open until evidence supports closure.
 
 - v0.1.1: pull back/down climbs, push forward/up dives; throttle unchanged. Camera maintains close relative distance at increasing speed, clears terrain and retains peripheral scenery without strong distortion. Physical device preference/comfort remains open.
+
+- v0.2.0: continuous positive/negative full rolls and loops at suitable altitude/speed; partial input stays assisted; combined bank/pull tightens turn and costs energy; idle decelerates and sinks, afterburner restores energy; camera remains in front of its near plane through full pitch rotations. Physical playtesting remains required.

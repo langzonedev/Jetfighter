@@ -18,12 +18,13 @@ function clipped(poly,near=2){let out=[];for(let i=0;i<poly.length;i++){const a=
 function face(points,color,stroke=null){const p=clipped(points.map(cameraPoint));if(p.length<3)return;ctx.beginPath();p.forEach((v,i)=>{const a=screen(v);i?ctx.lineTo(...a):ctx.moveTo(...a);});ctx.closePath();ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.7;ctx.stroke();}}
 function line3(a,b,color,width=1){const p=cameraPoint(a),q=cameraPoint(b);if(p[2]<2||q[2]<2)return;ctx.beginPath();ctx.moveTo(...screen(p));ctx.lineTo(...screen(q));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
 function sky(){
- ctx.fillStyle='#85c7e6';ctx.fillRect(0,0,W,H);
- ctx.save();ctx.translate(W*.5,H*.44+Math.tan(cam.p)*F);ctx.rotate(cam.r);
- const grad=ctx.createLinearGradient(0,-H,0,H*.2);grad.addColorStop(0,'#3a8fc9');grad.addColorStop(.66,'#8ed2ed');grad.addColorStop(1,'#e8f4dd');
- ctx.fillStyle=grad;ctx.fillRect(-W*2,-H*3,W*4,H*4);
- ctx.fillStyle='#75b4bd';ctx.fillRect(-W*2,0,W*4,H*3);
- ctx.restore();
+ // Horizon half-plane from the camera ray, valid past vertical/inverted.
+ const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#398fc9');grad.addColorStop(.75,'#a4d9ee');grad.addColorStop(1,'#e8f4dd');
+ ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ const vertical=([x,y])=>Math.sin(cam.p)*F+Math.cos(cam.p)*((x-W*.5)*Math.sin(cam.r)+(H*.44-y)*Math.cos(cam.r));
+ const corners=[[0,0],[W,0],[W,H],[0,H]],sea=[];
+ for(let i=0;i<4;i++){const a=corners[i],b=corners[(i+1)%4],av=vertical(a),bv=vertical(b);if(av<=0)sea.push(a);if((av<=0)!==(bv<=0)){const t=av/(av-bv);sea.push([mix(a[0],b[0],t),mix(a[1],b[1],t)]);}}
+ if(sea.length>=3){ctx.beginPath();sea.forEach((v,i)=>i?ctx.lineTo(...v):ctx.moveTo(...v));ctx.closePath();ctx.fillStyle='#75b4bd';ctx.fill();}
  // High, distant cloud banks remain anchored to world positions.
  for(let i=0;i<34;i++){const angle=i*tau/34, dist=10000+(i%4)*1500;const v=cameraPoint([Math.sin(angle)*dist,1150+rnd(i,8)*420,Math.cos(angle)*dist]);if(v[2]<300)continue;const [x,y]=screen(v),size=F*(270+rnd(i,1)*220)/v[2];if(x<-size*5||x>W+size*5||y<-size*2||y>H+size*2)continue;ctx.fillStyle='rgba(255,255,250,.72)';for(let j=0;j<4;j++){ctx.beginPath();ctx.ellipse(x+(j-1.5)*size*.75,y-rnd(i,j)*size*.33,size*.84,size*(.18+rnd(j,i)*.13),0,0,tau);ctx.fill();}}
 }
@@ -89,7 +90,7 @@ function effects(){
  for(let i=0;i<19;i++){const a=rnd(i,3)*tau,r=(clock*(.45+intensity)+rnd(i,8))%1;if(r<.45)continue;const x=Math.cos(a),y=Math.sin(a),xx=W*.5+x*W*r*.8,yy=H*.44+y*H*r*.85;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+x*W*.04*intensity,yy+y*H*.05*intensity);ctx.stroke();}
 }
 function render(){F=chaseFocal(W,H,s.speed);sky();terrain();jet();effects();}
-function hud(){const alt=Math.max(0,s.y-Math.max(0,height(s.x,s.z))-2);$('speed').textContent=Math.round(s.speed*1.944);$('alt').textContent=Math.round(alt*3.281);$('heading').textContent=String(Math.round((s.heading*180/Math.PI+360)%360)%360).padStart(3,'0')+'°';$('power').textContent=Math.round(s.throttle*100)+'%';$('thrust').style.width=s.throttle*100+'%';$('state').textContent=s.ground?(s.speed>67?'PULL UP':'ON RUNWAY'):s.speed<75?'LOW SPEED':alt<45?'LOW ALTITUDE':s.throttle>.83?'AFTERBURNER':'';}
+function hud(){const alt=Math.max(0,s.y-Math.max(0,height(s.x,s.z))-2);$('speed').textContent=Math.round(s.speed*1.944);$('alt').textContent=Math.round(alt*3.281);$('heading').textContent=String(Math.round((s.heading*180/Math.PI+360)%360)%360).padStart(3,'0')+'°';$('power').textContent=Math.round(s.throttle*100)+'%';$('thrust').style.width=s.throttle*100+'%';$('state').textContent=s.ground?(s.speed>67?'PULL UP':'ON RUNWAY'):s.speed<76?'LOW SPEED':alt<45?'LOW ALTITUDE':s.throttle>.83?'AFTERBURNER':'';}
 function resetInput(){fingers.clear();keys.clear();controls.roll=0;controls.pitch=0;}
 function start(air){s=spawn(air);controls.throttle=s.throttle;resetInput();mode='play';$('overlay').hidden=true;$('hud').hidden=false;acc=0;camera(0,true);hud();}
 function menu(kind){mode=kind;resetInput();$('overlay').hidden=false;$('hud').hidden=true;$('guide').hidden=kind==='crash';$('air').textContent=kind==='pause'?'RESUME FLIGHT  →':'FREE FLIGHT  ↗';$('ground').textContent=kind==='pause'?'RESTART RUNWAY  →':'RUNWAY START  →';$('message').textContent=kind==='crash'?'Flight ended. Try a gentler approach or head back into the sky.':kind==='pause'?'Flight paused. Resume when ready.':'The sky is yours. Find your line, open the throttle and feel the flight.';if(kind==='crash')$('guide').hidden=false;}

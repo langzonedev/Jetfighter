@@ -22,6 +22,18 @@ jobs:
         with:
           node-version: 22
       - run: npm run check && npm test
+      - name: Browser gauntlet
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8080 >/tmp/jetfighter-http.log 2>&1 &
+          node browser.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flight-browser-evidence
+          path: flight-*.png
+          if-no-files-found: ignore
       - uses: actions/configure-pages@v5
         with:
           enablement: true

@@ -51,3 +51,25 @@ export function step(s,cmd,dt){
  }
  if(s.y>3400){s.y=3400;s.vy=Math.min(0,s.vy);}
 }
+
+// Flight-stick convention: pulling toward the pilot raises the nose.
+export function stickPitch(deltaY,scale){const v=deltaY/scale;return Math.sign(v)*clamp((Math.abs(v)-.06)/.94,0,1);}
+// Smooth camera attitude and boom, never damp absolute world position: that
+// would add speed-dependent lag and pull the aircraft away from the viewer.
+export function chasePose(s,cam,dt,snap=false){
+ const h=s.heading, tilt=s.pitch, back=17+s.speed*.009, up=4.2+s.speed*.003;
+ const follow=(a,b,k)=>snap?b:damp(a,b,k,dt);
+ cam.h=snap?h:wrap(cam.h+wrap(h-cam.h)*(1-Math.exp(-10*dt)));
+ cam.tilt=follow(cam.tilt??tilt,tilt,8);
+ cam.back=follow(cam.back??back,back,5);
+ cam.up=follow(cam.up??up,up,5);
+ cam.p=follow(cam.p,tilt*.85-.12,8);
+ cam.r=follow(cam.r,s.bank*.23,4);
+ const horizontal=cam.back*Math.cos(cam.tilt);
+ cam.x=s.x-Math.sin(cam.h)*horizontal;
+ cam.z=s.z-Math.cos(cam.h)*horizontal;
+ cam.y=s.y-Math.sin(cam.tilt)*cam.back+cam.up;
+ cam.y=Math.max(cam.y,Math.max(0,height(cam.x,cam.z))+3.4);
+ return cam;
+}
+export function chaseFocal(w,h,speed){return Math.min(w*.8,h*1.16)*(1-clamp((speed-160)/170,0,1)*.10);}

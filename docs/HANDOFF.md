@@ -7,3 +7,6 @@ Evidence: deterministic tests and syntax checks are required by CI. Runtime/brow
 
 ## Additional evidence
 Source 601377a62027482720f5f96954e595debc9f9be3: 13 deterministic assertions passed in V8; 332 simulated animation frames and eight mocked DOM/Canvas checks passed (dual pointer takeoff, release/persistence, pause/resume, focus loss). Mocked drawing is not a browser or frame-rate measurement. Initial Pages workflow run [49535097062](https://github.com/langzonedev/Jetfighter/actions/runs/49535097062) completed successfully. This follow-up adds Chromium browser smoke as a deployment gate; check exact subsequent Actions result before asserting success. Physical-device and independent review remain open.
+
+## v0.1.1 operator refinement
+The v0.1.0 expanded browser and Pages workflows passed (49535417498 and 49535416551). Operator requested inverted pitch and a tighter, more immersive camera. v0.1.1 changes both touch and keyboard mapping, uses a relative boom instead of world-space chase lag, widens the rectilinear view, and increments the cache. Regression includes touch takeoff and dive, keyboard climb/dive, camera distance at speed and ground clearance. Verify exact candidate Actions result separately; physical-device feel remains a human gate. No Arcade integration.

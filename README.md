@@ -1,19 +1,19 @@
 # Jetfighter — Lang Systems
 
-**Flight lab v0.1.0 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
+**Flight lab v0.1.1 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
 
 A bright coastal free-flight sandbox with an original stylised F-35A-inspired mesh. Fly from the runway or start airborne; learn the handling before combat is considered. Arcade flight approximation, not a simulator or flight training aid.
 
 | Action | Touch / mouse | Keyboard |
 |---|---|---|
 | Bank / coordinated turn | Drag left half horizontally | A/D or arrows |
-| Pitch | Drag left half up to climb, down to descend | W/S or arrows |
+| Pitch | Pull down on left half to climb, push up to descend | S / down arrow climbs; W / up arrow dives |
 | Throttle | Slide right half up/down; setting persists | Shift/Ctrl |
 | Level | Release left gesture | Release steering |
 | Pause | Pause control | Esc / P |
 | Restart | Menu | R |
 
-Runway start: increase thrust and hold climb once speed builds. For landing, line up with the runway, reduce thrust, descend gently, level the wings. Landing envelope is intentionally arcade-forgiving. Low speed reduces control and produces sink. Audio is optional and off by default. Landscape recommended.
+Runway start: increase thrust and pull back on the left touch zone once speed builds. For landing, line up with the runway, reduce thrust, descend gently, level the wings. Landing envelope is intentionally arcade-forgiving. Low speed reduces control and produces sink. Audio is optional and off by default. Landscape recommended.
 
 ## Run / verify
 
@@ -22,3 +22,6 @@ Runway start: increase thrust and hold climb once speed builds. For landing, lin
 ## Deployment
 
 Workflow validates then uploads static files to Pages. If automatic enablement is denied, select Settings → Pages → GitHub Actions and rerun. Pages is a human-test candidate, not production promotion. See [handoff](docs/HANDOFF.md), [acceptance](docs/ACCEPTANCE_CRITERIA.md) and [team](docs/AGENT_TEAM.md).
+
+### v0.1.1 — flight feel
+Inverted pitch follows aircraft-stick convention on touch and keyboard. A closer, aircraft-relative chase boom removes extra distance caused by world-position damping, while a wider, speed-responsive rectilinear lens preserves scenery without strong fisheye distortion. Close all game tabs or the installed app and reopen after deployment to activate the new offline cache.

@@ -11,7 +11,7 @@ export function height(x,z){
  const flat=clamp((Math.abs(x)-190)/650,0,1)+clamp((Math.abs(z-750)-1500)/650,0,1);
  return mix(3,land,clamp(flat,0,1));
 }
-export function spawn(air=false){return {x:0,y:air?430:5,z:air?850:-340,heading:0,pitch:0,bank:0,speed:air?155:0,throttle:air?.64:0,boost:0,vy:0,ground:!air,crash:false,landings:0,distance:0,rolling:false,looping:false,rollRate:0,pitchRate:0,turnRate:0};}
+export function spawn(air=false){return {x:0,y:air?430:5,z:air?850:-340,heading:0,pitch:0,bank:0,speed:air?155:0,throttle:air?.64:0,boost:0,vy:0,ground:!air,crash:false,landings:0,distance:0,rolling:false,looping:false,rollRate:0,pitchRate:0,turnRate:0,axes:null};}
 const angleDamp=(a,b,k,dt)=>wrap(a+wrap(b-a)*(1-Math.exp(-k*dt)));
 export function step(s,cmd,dt){
  if(s.crash)return;
@@ -26,50 +26,42 @@ export function step(s,cmd,dt){
  const response=s.ground?.65:s.throttle<.05?.55:.32+.48*s.boost;
  s.speed=clamp(s.speed+((target-s.speed)*response-load-gravity-(s.ground?2:0))*dt,0,420);
  if(s.ground){
-  s.rolling=s.looping=false;s.rollRate=s.pitchRate=s.turnRate=0;
+  s.axes=null;s.rolling=s.looping=false;s.rollRate=s.pitchRate=s.turnRate=0;
   s.bank=angleDamp(s.bank,0,10,dt);
   s.heading=wrap(s.heading+roll*clamp(s.speed/45,0,1)*.48*dt);
   s.pitch=angleDamp(s.pitch,s.speed>45?Math.max(0,pitch)*.24:0,6,dt);
   s.vy=0;
   if(s.speed>57&&pitch>.13&&s.pitch>.035){s.ground=false;s.vy=2;s.y+=.2;}
  }else{
-  // One continuous control law. Neutral brakes angular motion, not attitude.
-  const shaped=v=>Math.sign(v)*(.16*Math.abs(v)+.84*Math.abs(v)**2);
-  const blend=clamp((Math.abs(roll)-.18)/.50,0,1)*clamp((Math.abs(pitch)-.18)/.50,0,1);
-  const bankTarget=roll*(1.05+.20*Math.max(0,pitch)),pitchTarget=pitch*.38;
-  const assist=blend*clamp(Math.cos(s.pitch)*3,0,1)*clamp(Math.cos(s.bank)*3,0,1);
-  const desiredRoll=mix(shaped(roll)*2.85,clamp(wrap(bankTarget-s.bank)*3.4,-2.85,2.85),assist)*authority;
-  const desiredPitch=mix(shaped(pitch)*1.85,clamp(wrap(pitchTarget-s.pitch)*3.8,-1.85,1.85),assist)*authority;
+  // Controls always operate around the aircraft's local axes.
+  const axes=aircraftBasis(s),shaped=v=>Math.sign(v)*(.16*Math.abs(v)+.84*Math.abs(v)**2);
+  const diagonal=clamp((Math.abs(roll)-.15)/.60,0,1)*clamp((Math.abs(pitch)-.15)/.60,0,1);
+  const sameBank=Math.sign(s.bank)===Math.sign(roll)&&Math.abs(s.pitch)<1.25;
+  const taper=sameBank?1-clamp((Math.abs(s.bank)-.65)/.50,0,1):1;
+  const desiredRoll=shaped(roll)*2.85*mix(1,taper,diagonal)*authority;
+  const desiredPitch=shaped(pitch)*1.85*mix(1,.72,diagonal)*authority;
   const rate=(a,b,k,limit)=>a+clamp((b-a)*(1-Math.exp(-k*dt)),-limit*dt,limit*dt);
-  // Stick release is a short, monotonic angular brake, not an attitude target.
-  // At full deflection the residual rotation is under ~6 degrees, and
-  // a neutral axis can never reverse direction or seek the world horizon.
   const brake=(v,k)=>{const next=v*Math.exp(-k*dt);return Math.abs(next)<.0001?0:next;};
   s.rollRate=Math.abs(roll)<.001?brake(s.rollRate,30):rate(s.rollRate,desiredRoll,9,11);
   s.pitchRate=Math.abs(pitch)<.001?brake(s.pitchRate,30):rate(s.pitchRate,desiredPitch,9,12);
-  s.bank=wrap(s.bank+s.rollRate*dt);
-  s.pitch=wrap(s.pitch+s.pitchRate*dt);
   s.rolling=Math.abs(roll)>.92&&Math.abs(pitch)<.28;
   s.looping=Math.abs(pitch)>.92&&Math.abs(roll)<.28;
-  const rollSuppression=1-clamp((Math.abs(s.rollRate)-.45)/1.6,0,1);
-  // Releasing the flight stick also releases coordinated yaw. Otherwise a
-  // banked jet keeps swinging the entire view after the player lets go.
-  // The gate is continuous, preserves full-input turning and permits fine trim.
-  const steering=clamp(Math.hypot(roll,pitch)*3,0,1);
-  const desiredTurn=Math.sin(s.bank)*Math.max(0,Math.cos(s.pitch))*(.45+.88*Math.max(0,pitch)+.22*s.boost)*authority*rollSuppression*steering;
-  s.turnRate=steering<.001?brake(s.turnRate??0,24):rate(s.turnRate??0,desiredTurn,6,4.5);
-  s.heading=wrap(s.heading+s.turnRate*dt);
+  const rollOnly=1-clamp((Math.abs(roll)-.65)/.27,0,1);
+  const desiredYaw=shaped(roll)*.62*rollOnly*(1-diagonal)*authority;
+  s.turnRate=Math.abs(roll)<.001?brake(s.turnRate??0,24):rate(s.turnRate??0,desiredYaw,6,4.5);
+  s.axes=rotateBody(axes,s.rollRate*dt,s.pitchRate*dt,s.turnRate*dt);
+  syncAngles(s);
   // Idle feels heavy, but never disables the player's ability to recover.
   const sink=(1-s.throttle)*clamp((105-s.speed)/90,0,1)*32;
-  const lift=s.boost*Math.max(0,pitch)*23;
+  const lift=s.boost*Math.max(0,pitch)*23*Math.max(0,s.axes.up[1]);
   const rollSink=(1-Math.cos(s.bank))*.5*4;
-  s.vy=damp(s.vy,Math.sin(s.pitch)*s.speed+lift-sink-rollSink,9+5*s.boost,dt);
+  s.vy=damp(s.vy,s.axes.forward[1]*s.speed+lift-sink-rollSink,9+5*s.boost,dt);
   s.y+=s.vy*dt;
   // Small continuous helical offset makes a roll feel like movement, not a spin sprite.
-  if(Math.abs(s.rollRate)>.6){const side=Math.sin(s.bank)*Math.min(15,s.speed*.075)*clamp((Math.abs(s.rollRate)-.6)/1.4,0,1)*dt;s.x+=Math.cos(s.heading)*side;s.z-=Math.sin(s.heading)*side;}
+  if(Math.abs(s.rollRate)>.6){const side=Math.sin(s.bank)*Math.min(15,s.speed*.075)*clamp((Math.abs(s.rollRate)-.6)/1.4,0,1)*dt;s.x+=s.axes.right[0]*side;s.z+=s.axes.right[2]*side;}
  }
- const advance=s.speed*Math.cos(s.pitch)*dt;
- s.x+=Math.sin(s.heading)*advance;s.z+=Math.cos(s.heading)*advance;s.distance+=s.speed*dt;
+ const direction=aircraftBasis(s).forward;
+ s.x+=direction[0]*s.speed*dt;s.z+=direction[2]*s.speed*dt;s.distance+=s.speed*dt;
  const floor=Math.max(0,height(s.x,s.z))+2;
  if(s.ground){
   s.y=floor;
@@ -77,7 +69,7 @@ export function step(s,cmd,dt){
  }else if(s.y<=floor){
   const aligned=Math.abs(Math.sin(s.heading))<.27;
   if(runway(s.x,s.z)&&aligned&&s.speed<125&&s.speed>35&&s.vy>-15&&Math.abs(s.bank)<.30&&Math.abs(s.pitch)<.25){
-    s.ground=true;s.landings++;s.y=floor;s.vy=0;s.pitch=0;s.rolling=s.looping=false;
+    s.ground=true;s.landings++;s.y=floor;s.vy=0;s.pitch=0;s.bank=0;s.axes=null;s.rolling=s.looping=false;
   }else{s.y=floor;s.crash=true;}
  }
  if(s.y>3400){s.y=3400;s.vy=Math.min(0,s.vy);}
@@ -90,32 +82,48 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=v=>{const m=Math.hypot(...v)||1;return v.map(x=>x/m);};
 export function aircraftBasis(s){
+ if(s.axes)return s.axes;
  const h=s.heading,p=s.pitch,b=s.bank,c=Math.cos(h),n=Math.sin(h),cp=Math.cos(p),sp=Math.sin(p),cb=Math.cos(b),sb=Math.sin(b);
  return {right:[c*cb+n*sp*sb,-cp*sb,-n*cb+c*sp*sb],up:[c*sb-n*sp*cb,cp*cb,-n*sb-c*sp*cb],forward:[n*cp,sp,c*cp]};
 }
+const combine=(a,b,c,d)=>a.map((x,i)=>x*c+b[i]*d);
+export function rotateBody(a,roll,pitch,yaw){
+ let {right:r,up:u,forward:f}=a;
+ let c=Math.cos(roll),n=Math.sin(roll);[r,u]=[combine(r,u,c,-n),combine(r,u,n,c)];
+ c=Math.cos(pitch);n=Math.sin(pitch);[f,u]=[combine(f,u,c,n),combine(u,f,c,-n)];
+ c=Math.cos(yaw);n=Math.sin(yaw);[f,r]=[combine(f,r,c,n),combine(r,f,c,-n)];
+ f=unit(f);r=unit(cross(u,f));u=unit(cross(f,r));
+ return {right:r,up:u,forward:f};
+}
+function syncAngles(s){
+ const {right:r,forward:f}=s.axes;
+ if(Math.hypot(f[0],f[2])>1e-5)s.heading=Math.atan2(f[0],f[2]);
+ s.pitch=Math.asin(clamp(f[1],-1,1));
+ const h=s.heading,p=s.pitch,levelRight=[Math.cos(h),0,-Math.sin(h)],levelUp=[-Math.sin(h)*Math.sin(p),Math.cos(p),-Math.cos(h)*Math.sin(p)];
+ s.bank=Math.atan2(-dot(r,levelUp),dot(r,levelRight));
+}
 export function chasePose(s,cam,dt,snap=false){
- const {right,up,forward}=aircraftBasis(s);
- const back=18+(s.boost??0)*1.0,rise=4.4;
- cam.back=snap?back:damp(cam.back??back,back,4,dt);
- cam.x=s.x-forward[0]*cam.back+up[0]*rise;
- cam.y=s.y-forward[1]*cam.back+up[1]*rise;
- cam.z=s.z-forward[2]*cam.back+up[2]*rise;
+ const {right,up,forward}=aircraftBasis(s),back=18+(s.boost??0)*1.0,rise=4.4;
+ const follow=(v,t,k)=>snap?t:damp(v??t,t,k,dt);
+ cam.back=follow(cam.back,back,4);
+ cam.rollLag=follow(cam.rollLag,clamp((s.rollRate??0)*.23,-.52,.52),4);
+ cam.pitchLag=follow(cam.pitchLag,clamp((s.pitchRate??0)*.10,-.16,.16),4.5);
+ const turn=clamp((s.turnRate??0)*2.1+(s.rollRate??0)*.42+Math.sin(s.bank)*(s.pitchRate??0)*.72,-2.5,2.5);
+ cam.side=follow(cam.side,-turn,3.6);
+ const c=Math.cos(cam.rollLag),n=Math.sin(cam.rollLag),lagRight=combine(right,up,c,n),lagUp=combine(up,right,c,-n);
+ cam.x=s.x-forward[0]*cam.back+lagUp[0]*rise+right[0]*cam.side;
+ cam.y=s.y-forward[1]*cam.back+lagUp[1]*rise+right[1]*cam.side;
+ cam.z=s.z-forward[2]*cam.back+lagUp[2]*rise+right[2]*cam.side;
  const clearance=Math.max(0,Math.max(0,height(cam.x,cam.z))+3.4-cam.y);
  cam.lift=snap?clearance:Math.max(clearance,damp(cam.lift??0,clearance,7,dt));
- // Near terrain, extend slightly along the rear heading as lift increases.
- // This is continuous, rather than a switch to a different camera mode.
  const retreat=clamp(cam.lift*.6,0,12);
  cam.x-=Math.sin(s.heading)*retreat;cam.z-=Math.cos(s.heading)*retreat;
  cam.y=Math.max(cam.y+cam.lift,Math.max(0,height(cam.x,cam.z))+3.4);
  const ahead=9*(1-clamp(cam.lift/10,0,1));
- cam.forward=unit([s.x+forward[0]*ahead-cam.x,s.y+forward[1]*ahead-cam.y,s.z+forward[2]*ahead-cam.z]);
- // Project local right onto the view plane. Retains roll even when the
- // terrain safety correction alters the view direction.
- const projection=dot(right,cam.forward);
- let r=right.map((x,i)=>x-projection*cam.forward[i]);
- if(Math.hypot(...r)<.001)r=cross(up,cam.forward);
- cam.right=unit(r);cam.up=unit(cross(cam.forward,cam.right));
- return cam;
+ cam.forward=unit([s.x+forward[0]*ahead-up[0]*cam.pitchLag*8-cam.x,s.y+forward[1]*ahead-up[1]*cam.pitchLag*8-cam.y,s.z+forward[2]*ahead-up[2]*cam.pitchLag*8-cam.z]);
+ const projection=dot(lagRight,cam.forward);
+ let r=lagRight.map((x,i)=>x-projection*cam.forward[i]);if(Math.hypot(...r)<.001)r=cross(lagUp,cam.forward);
+ cam.right=unit(r);cam.up=unit(cross(cam.forward,cam.right));return cam;
 }
 export function cameraSpace(cam,v){
  const delta=[v[0]-cam.x,v[1]-cam.y,v[2]-cam.z];
@@ -125,6 +133,7 @@ export function interpolateFlight(previous,current,t){
  const out={...current};
  for(const k of ['x','y','z','speed','boost','throttle','rollRate','pitchRate'])out[k]=mix(previous[k],current[k],t);
  for(const k of ['heading','pitch','bank'])out[k]=wrap(previous[k]+wrap(current[k]-previous[k])*t);
+ if(current.axes){const a=aircraftBasis(previous),b=aircraftBasis(current),f=unit(combine(a.forward,b.forward,1-t,t)),r=unit(cross(combine(a.up,b.up,1-t,t),f));out.axes={forward:f,right:r,up:unit(cross(f,r))};syncAngles(out);}
  return out;
 }
 export function chaseFocal(w,h,speed,boost=0){return Math.min(w*.8,h*1.16)*(1-clamp((speed-160)/240,0,1)*.07-boost*.045);}

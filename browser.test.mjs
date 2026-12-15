@@ -20,6 +20,13 @@ try{
  await wait(()=>Math.abs(JSON.parse(document.querySelector('#view').dataset.flight).camRollLag)>.16);await page.screenshot({path:'flight-roll.png'});
  await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.up[1]<-.83);await release();const inverted=await read();assert.ok(inverted.axes.up[1]<-.65);
  await gesture(0,85);await wait(a=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward.reduce((n,x,i)=>n+x*a[i],0)>.13,inverted.axes.up);await release();reports.push('right roll visible; inverted pull remains body-local');
+ await start();await gesture(0,120);
+ await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]>.85);
+ await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[2]<-.85);
+ await page.screenshot({path:'flight-loop.png'});
+ await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]<-.70);
+ await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.axes.forward[2]>.94&&p.axes.up[1]>.7});
+ await release();reports.push('continuous full loop through vertical and inverted flight');
  await start();const left=await read();await gesture(-120,0);await wait(a=>JSON.parse(document.querySelector('#view').dataset.flight).axes.right.reduce((n,x,i)=>n+x*a[i],0)>.20,left.axes.up);await release();reports.push('left roll correct');
  await start();await touch('touchStart',[{x:180,y:200,id:1},{x:700,y:250,id:2}]);await touch('touchMove',[{x:270,y:275,id:1},{x:700,y:20,id:2}]);
  await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.axes.forward[0]>.17&&p.boost>.85&&Math.abs(p.camSide)>.20});await page.screenshot({path:'flight-boost-turn.png'});

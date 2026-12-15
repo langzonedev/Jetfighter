@@ -14,3 +14,5 @@
 - v0.3.1: release stops rotation without forcing attitude to centre; no angular discontinuity across full rolls/loops or wrap; chase camera retains jet-relative alignment throughout manoeuvres, with restrained thrust movement and terrain clearance. Device motion comfort remains open.
 
 - v0.3.2: full release at partial/full deflection, diagonal, either sign and idle/boost must not reverse angular rates, recenter, or sustain heading sweep; settle with minimal additional angle and keep the chase frame aligned. Verify actual pointer/keyboard release in browser and on device.
+
+- v0.4.0: body-local pitch directions even inverted, correct visible rolls, full loop, bounded camera kick, smooth release, retained boost. Staged Chromium required before main.

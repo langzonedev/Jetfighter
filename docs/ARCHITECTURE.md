@@ -10,3 +10,5 @@ Flight v0.3.0 supersedes entry restrictions: no airborne speed/altitude/time gat
 Flight v0.3.1 supersedes automatic levelling: one bounded angular-rate controller, continuous input blending, neutral damps rates without resetting attitude. Camera basis derived directly from aircraft orientation using local rear mount and local up; terrain clearance retargets within the same basis. Render interpolation shares pose between aircraft and camera. Mild boost boom and FOV only; no mode transition.
 
 Flight v0.3.2 neutral brake: each neutral pitch/roll axis has monotonic exponential rate decay; coordinated yaw is driven by active stick magnitude and similarly brakes on full release. No airborne attitude target at neutral. Camera remains aircraft-relative. Opt-in `?qa=1` exposes read-only rendered pose on canvas dataset for browser regression, no HUD changes.
+
+v0.4.0: authoritative body basis, derived Euler readouts, orthonormal interpolation. Camera adds bounded rate-driven roll/pitch lag and side offset, no horizon switching.

@@ -22,3 +22,6 @@ Operator reported chaotic snap-back and jerky motion in v0.3.0 (CI 49541476843 p
 
 ## v0.3.2 — hands-off flight
 Operator liked powered control/roll/loop feel but still observed snap-back at release. Neutral input now brakes all three angular rates monotonically, including previously persistent bank-induced heading changes, with no horizon target. Active deflection/boost/camera tuning preserved. Browser regression v0.3.1 failed on timing-sensitive desktop heading assertion despite branch Pages success; replaced fixed delay with observed heading and added real browser release telemetry, plus deterministic release sweep. Exact v0.3.2 CI and physical-device acceptance still required. No Arcade promotion.
+
+## v0.4.0 staged polish
+Operator reported inverted control after manoeuvres and rigid camera. Local body-frame rotations replace world-axis Euler integration. Camera roll/pitch lag and lateral kick remain bounded, no horizon reset. 7,798 deterministic assertions passed in initial source evaluation; staged real Chromium tests for touch signs, inverted pitch, roll visibility, full loop, boost turn, release, takeoff and offline. No independent agents or physical-device access available in this session; no Arcade integration. Promotion requires staged CI result.

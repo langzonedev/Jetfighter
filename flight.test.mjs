@@ -84,9 +84,9 @@ assert.ok(updateCrash(fx,1/120));assert.ok(Math.abs(fx.age-CRASH_DURATION)<1e-8)
 assert.ok(makeCrash(crashed,true).items.length<fx.items.length);
 console.log('Fixed terrain grid, line of sight and delayed crash lifecycle passed');
 
-for(const [kind,x] of [['runway',0],['grass',300]]){
- const q=Object.assign(spawn(true),{x,z:500,y:surface(x,500)+2.2,speed:78,vy:-4,pitch:-.04});
- run(q,{...flat,throttle:.12},.6);assert.ok(q.ground&&!q.crash&&q.landings===1&&q.groundKind===kind,kind+' landing');
+for(const [kind,x] of [['runway',0],['grass',100]]){
+ const q=Object.assign(spawn(true),{x,z:500,y:surface(x,500)+2.1,speed:84,vy:-3,pitch:.04});
+ run(q,{...flat,throttle:.12},.6);assert.ok(q.ground&&!q.crash&&q.landings===1&&q.groundKind===kind&&q.touchdown==='safe',kind+' landing');
  run(q,{...flat,throttle:0},8);assert.ok(q.ground&&!q.crash&&q.speed<1,kind+' stopped');
  run(q,{...flat,throttle:1,pitch:.7},4);assert.ok(!q.ground&&!q.crash&&q.y>surface(q.x,q.z)+5,kind+' takeoff');
 }

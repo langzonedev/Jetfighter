@@ -1,7 +1,7 @@
 name: Jetfighter candidate Pages
 on:
   push:
-    branches: [main, flight-polish-040]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

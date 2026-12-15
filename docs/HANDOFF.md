@@ -39,3 +39,5 @@ v0.4.2 staging run 49649778614 passed all 13 Chromium scenarios. Screenshot insp
 
 ## v0.5.0 landing extension
 Existing runway landing retained; extend to suitable grass, rough touchdown, taxi/relaunch and distinct water impact. Authoritative triangulated ground surface shared with renderer. Stage before promotion. Physical device feel remains open; no arcade integration.
+
+Operator directs direct main development for future Jetfighter changes; no staging promotion step. Main CI continues verifying code and browser regressions. Corrected QA approach fixture to use flat grass with shallow flare rather than a steep hillside mislabelled as a smooth touchdown; rough touchdown coverage retained. Main deployment status must be checked separately.

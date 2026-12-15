@@ -11,7 +11,7 @@ export function height(x,z){
  const flat=clamp((Math.abs(x)-190)/650,0,1)+clamp((Math.abs(z-750)-1500)/650,0,1);
  return mix(3,land,clamp(flat,0,1));
 }
-export function spawn(air=false){return {x:0,y:air?430:5,z:air?850:-340,heading:0,pitch:0,bank:0,speed:air?155:0,throttle:air?.64:0,boost:0,vy:0,ground:!air,crash:false,landings:0,distance:0,rolling:false,looping:false,rollRate:0,pitchRate:0,turnRate:0,axes:null};}
+export function spawn(air=false){return {x:0,y:air?430:5,z:air?850:-340,heading:0,pitch:0,bank:0,speed:air?155:0,throttle:air?.64:0,boost:0,vy:0,ground:!air,crash:false,landings:0,distance:0,rolling:false,looping:false,rollRate:0,pitchRate:0,turnRate:0,bankTurn:0,axes:null};}
 const angleDamp=(a,b,k,dt)=>wrap(a+wrap(b-a)*(1-Math.exp(-k*dt)));
 export function step(s,cmd,dt){
  if(s.crash)return;
@@ -26,7 +26,7 @@ export function step(s,cmd,dt){
  const response=s.ground?.65:s.throttle<.05?.55:.32+.48*s.boost;
  s.speed=clamp(s.speed+((target-s.speed)*response-load-gravity-(s.ground?2:0))*dt,0,420);
  if(s.ground){
-  s.axes=null;s.rolling=s.looping=false;s.rollRate=s.pitchRate=s.turnRate=0;
+  s.axes=null;s.rolling=s.looping=false;s.rollRate=s.pitchRate=s.turnRate=s.bankTurn=0;
   s.bank=angleDamp(s.bank,0,10,dt);
   s.heading=wrap(s.heading+roll*clamp(s.speed/45,0,1)*.48*dt);
   s.pitch=angleDamp(s.pitch,s.speed>45?Math.max(0,pitch)*.24:0,6,dt);
@@ -49,6 +49,8 @@ export function step(s,cmd,dt){
   const rollOnly=1-clamp((Math.abs(roll)-.65)/.27,0,1);
   const desiredYaw=shaped(roll)*.62*rollOnly*(1-diagonal)*authority;
   s.turnRate=Math.abs(roll)<.001?brake(s.turnRate??0,24):rate(s.turnRate??0,desiredYaw,6,4.5);
+  // Camera kick belongs to intentional combined steering, never pure pitch.
+  s.bankTurn=damp(s.bankTurn??0,diagonal*Math.sign(roll)*Math.abs(pitch)*1.35,7,dt);
   s.axes=rotateBody(axes,s.rollRate*dt,s.pitchRate*dt,s.turnRate*dt);
   syncAngles(s);
   // Idle feels heavy, but never disables the player's ability to recover.
@@ -77,6 +79,29 @@ export function step(s,cmd,dt){
 
 // Flight-stick convention: pulling toward the pilot raises the nose.
 export function stickPitch(deltaY,scale){const v=deltaY/scale;return Math.sign(v)*clamp((Math.abs(v)-.06)/.94,0,1);}
+// Soft axis isolation: prevent small sideways thumb drift becoming a roll
+// during a vertical pull. Deliberate diagonals retain their full response.
+export function stickAxes(dx,dy,scale){
+ let roll=stickPitch(dx,scale),pitch=stickPitch(dy,scale);
+ const suppress=(minor,major)=>minor*clamp((Math.abs(minor)/(Math.abs(major)||1)-.16)/.24,0,1);
+ if(Math.abs(roll)<Math.abs(pitch))roll=suppress(roll,pitch);else if(Math.abs(pitch)<Math.abs(roll))pitch=suppress(pitch,roll);
+ return {roll,pitch};
+}
+// Fixed world-space cloud silhouettes. Each puff is a horizontal tangent /
+// vertical-up ellipse, not a screen-facing ellipse. All vertices share the
+// same camera projection as terrain, regardless of the aircraft orientation.
+export function cloudPuffs(){
+ const rnd=(x,z)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);},tau=Math.PI*2,banks=[];
+ for(let i=0;i<34;i++){
+  const angle=i*tau/34,dist=10000+(i%4)*1500,size=270+rnd(i,1)*220;
+  const center=[Math.sin(angle)*dist,1150+rnd(i,8)*420,Math.cos(angle)*dist],tangent=[Math.cos(angle),0,-Math.sin(angle)],puffs=[];
+  for(let j=0;j<4;j++){
+   const offset=(j-1.5)*size*.75,y=center[1]+rnd(i,j)*size*.33,rx=size*.84,ry=size*(.18+rnd(j,i)*.13),cx=center[0]+tangent[0]*offset,cz=center[2]+tangent[2]*offset,points=[];
+   for(let k=0;k<20;k++){const t=k*tau/20,h=rx*Math.cos(t);points.push([cx+tangent[0]*h,y+ry*Math.sin(t),cz+tangent[2]*h]);}
+   puffs.push(points);
+  }banks.push({center,tangent,puffs});
+ }return banks;
+}
 // A single aircraft-relative camera frame through every manoeuvre.
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -108,7 +133,7 @@ export function chasePose(s,cam,dt,snap=false){
  cam.back=follow(cam.back,back,4);
  cam.rollLag=follow(cam.rollLag,clamp((s.rollRate??0)*.31,-.74,.74),3.6);
  cam.pitchLag=follow(cam.pitchLag,clamp((s.pitchRate??0)*.10,-.16,.16),4.5);
- const turn=clamp((s.turnRate??0)*2.1+(s.rollRate??0)*.42+Math.sin(s.bank)*(s.pitchRate??0)*.72,-2.5,2.5);
+ const turn=clamp((s.turnRate??0)*2.1+(s.rollRate??0)*.42+(s.bankTurn??0)*1.05,-2.5,2.5);
  cam.side=follow(cam.side,-turn,3.6);
  cam.lead=follow(cam.lead,turn*1.35,3.2);
  const c=Math.cos(cam.rollLag),n=Math.sin(cam.rollLag),lagRight=combine(right,up,c,n),lagUp=combine(up,right,c,-n);
@@ -132,7 +157,7 @@ export function cameraSpace(cam,v){
 }
 export function interpolateFlight(previous,current,t){
  const out={...current};
- for(const k of ['x','y','z','speed','boost','throttle','rollRate','pitchRate'])out[k]=mix(previous[k],current[k],t);
+ for(const k of ['x','y','z','speed','boost','throttle','rollRate','pitchRate','turnRate','bankTurn'])out[k]=mix(previous[k],current[k],t);
  for(const k of ['heading','pitch','bank'])out[k]=wrap(previous[k]+wrap(current[k]-previous[k])*t);
  if(current.axes){const a=aircraftBasis(previous),b=aircraftBasis(current),f=unit(combine(a.forward,b.forward,1-t,t)),r=unit(cross(combine(a.up,b.up,1-t,t),f));out.axes={forward:f,right:r,up:unit(cross(f,r))};syncAngles(out);}
  return out;

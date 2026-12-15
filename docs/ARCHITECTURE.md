@@ -12,3 +12,5 @@ Flight v0.3.1 supersedes automatic levelling: one bounded angular-rate controlle
 Flight v0.3.2 neutral brake: each neutral pitch/roll axis has monotonic exponential rate decay; coordinated yaw is driven by active stick magnitude and similarly brakes on full release. No airborne attitude target at neutral. Camera remains aircraft-relative. Opt-in `?qa=1` exposes read-only rendered pose on canvas dataset for browser regression, no HUD changes.
 
 v0.4.0: authoritative body basis, derived Euler readouts, orthonormal interpolation. Camera adds bounded rate-driven roll/pitch lag and side offset, no horizon switching.
+
+v0.4.1: camera lateral kick is driven by actual roll/yaw and intentional diagonal input, not Euler bank times pitch. Touch axis suppression filters minor cross-axis drift. Cloud puffs are fixed world-space tangent/vertical polygons, projected with terrain camera and drawn before terrain.

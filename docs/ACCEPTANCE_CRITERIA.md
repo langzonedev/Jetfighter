@@ -16,3 +16,5 @@
 - v0.3.2: full release at partial/full deflection, diagonal, either sign and idle/boost must not reverse angular rates, recenter, or sustain heading sweep; settle with minimal additional angle and keep the chase frame aligned. Verify actual pointer/keyboard release in browser and on device.
 
 - v0.4.0: body-local pitch directions even inverted, correct visible rolls, full loop, bounded camera kick, smooth release, retained boost. Staged Chromium required before main.
+
+- v0.4.1: pure inverted pitch preserves local wing axis with no side kick or roll, slight thumb drift does not introduce unintended roll, deliberate diagonal turn unchanged; cloud silhouettes invert with the world horizon, never as screen-aligned sprites. Staged Chromium evidence required.

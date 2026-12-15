@@ -1,6 +1,6 @@
 # Jetfighter — Lang Systems
 
-**Flight lab v0.4.0 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
+**Flight lab v0.4.1 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
 
 A bright coastal free-flight sandbox with an original stylised F-35A-inspired mesh. Fly from the runway or start airborne; learn the handling before combat is considered. Arcade flight approximation, not a simulator or flight training aid.
 
@@ -40,3 +40,6 @@ Releasing the flight stick smoothly brakes pitch, roll and coordinated yaw withi
 
 ### v0.4.0 — local flight controls and cinematic camera
 Pull back/down pitches toward the canopy even when inverted; push forward/up pitches away. Right/left roll in the corresponding direction. Neutral holds attitude. Camera follows the jet with bounded damped roll/pitch lag and lateral kick. Thrust unchanged.
+
+### v0.4.1 — isolated pitch and world-fixed clouds
+Pure pitch never drives lateral camera kick; deliberate diagonal controls and rolls still do. Touch input filters small accidental cross-axis thumb drift while preserving intentional diagonal gestures. Cloud silhouettes are fixed world-space geometry projected like terrain, not screen-aligned ellipses. A banked aircraft naturally pitches in its own plane, not necessarily the world's vertical plane.

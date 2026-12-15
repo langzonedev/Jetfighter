@@ -1,10 +1,12 @@
-import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight} from './flight.mjs';
+import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight} from './flight.mjs';
 const $=id=>document.getElementById(id), canvas=$('view'), ctx=canvas.getContext('2d',{alpha:false});
 let W=0,H=0,D=1,F=1, s=spawn(true), cam={x:0,y:0,z:0,h:0,p:0,r:0}, mode='menu', last=0,acc=0, clock=0, renderMs=0, quality=1, controls={roll:0,pitch:0,throttle:.64}, fingers=new Map(), keys=new Set(), muted=true, audio=null, soundGain=null, engineFilter=null, engineTone=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tau=Math.PI*2;
 const qaMode=new URLSearchParams(location.search).has('qa');
 let previous={...s}, visual=s, jetBasis=aircraftBasis(s);
+const clouds=cloudPuffs();
+let cloudEvidence=null;
 function resize(){W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,1.65);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);}
 addEventListener('resize',resize);resize();
 const rnd=(x,z)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);};
@@ -22,8 +24,17 @@ function sky(){
  const corners=[[0,0],[W,0],[W,H],[0,H]],sea=[];
  for(let i=0;i<4;i++){const a=corners[i],b=corners[(i+1)%4],av=vertical(a),bv=vertical(b);if(av<=0)sea.push(a);if((av<=0)!==(bv<=0)){const t=av/(av-bv);sea.push([mix(a[0],b[0],t),mix(a[1],b[1],t)]);}}
  if(sea.length>=3){ctx.beginPath();sea.forEach((v,i)=>i?ctx.lineTo(...v):ctx.moveTo(...v));ctx.closePath();ctx.fillStyle='#75b4bd';ctx.fill();}
- // High, distant cloud banks remain anchored to world positions.
- for(let i=0;i<34;i++){const angle=i*tau/34, dist=10000+(i%4)*1500;const v=cameraPoint([Math.sin(angle)*dist,1150+rnd(i,8)*420,Math.cos(angle)*dist]);if(v[2]<300)continue;const [x,y]=screen(v),size=F*(270+rnd(i,1)*220)/v[2];if(x<-size*5||x>W+size*5||y<-size*2||y>H+size*2)continue;ctx.fillStyle='rgba(255,255,250,.72)';for(let j=0;j<4;j++){ctx.beginPath();ctx.ellipse(x+(j-1.5)*size*.75,y-rnd(i,j)*size*.33,size*.84,size*(.18+rnd(j,i)*.13),0,0,tau);ctx.fill();}}
+ // World-fixed cloud geometry uses exactly the same view transform as land.
+ cloudEvidence=null;
+ for(const bank of clouds){
+  const v=cameraPoint(bank.center);if(v[2]<300)continue;
+  const [x,y]=screen(v),margin=F*1500/v[2];if(x<-margin||x>W+margin||y<-margin||y>H+margin)continue;
+  for(const puff of bank.puffs)face(puff,'rgba(255,255,250,.72)');
+  if(qaMode&&!cloudEvidence){
+   const puff=bank.puffs[1],a=puff[0],b=puff[10],p=cameraPoint(a),q=cameraPoint(b);
+   if(p[2]>300&&q[2]>300)cloudEvidence={world:[a,b],screen:[screen(p),screen(q)],tangent:bank.tangent};
+  }
+ }
 }
 function terrain(){
  const tile=quality===1?260:360, range=quality===1?16:12, cx=Math.floor(cam.x/tile),cz=Math.floor(cam.z/tile), faces=[];
@@ -92,7 +103,7 @@ function effects(){
  const load=clamp((Math.abs(visual.rollRate)*.20+Math.abs(visual.pitchRate)*.29+Math.abs(Math.sin(visual.bank))*.42)*clamp(visual.speed/150,0,1),0,1);
  if(load>.35&&!visual.ground){for(const side of [-1,1]){line3(jetPoint([side*5.15,.08,-2.0]),jetPoint([side*5.15,.08,-5.5-load*7]),'rgba(245,251,255,'+((load-.35)*.6)+')',1.5);}}
 }
-function render(){F=chaseFocal(W,H,visual.speed,reduced?0:visual.boost);sky();terrain();jet();effects();}
+function render(){F=chaseFocal(W,H,visual.speed,reduced?0:visual.boost);sky();terrain();jet();effects();if(qaMode)canvas.dataset.flight=JSON.stringify({heading:visual.heading,bank:visual.bank,pitch:visual.pitch,rollRate:visual.rollRate,pitchRate:visual.pitchRate,turnRate:s.turnRate,camRight:cam.right,camForward:cam.forward,camLift:cam.lift,camSide:cam.side,camLead:cam.lead,camUp:cam.up,camRollLag:cam.rollLag,camPitchLag:cam.pitchLag,rollInput:controls.roll,pitchInput:controls.pitch,cloud:cloudEvidence,axes:jetBasis,x:visual.x,y:visual.y,z:visual.z,speed:visual.speed,ground:visual.ground,boost:visual.boost});}
 function hud(){const alt=Math.max(0,s.y-Math.max(0,height(s.x,s.z))-2);$('speed').textContent=Math.round(s.speed*1.944);$('alt').textContent=Math.round(alt*3.281);$('heading').textContent=String(Math.round((s.heading*180/Math.PI+360)%360)%360).padStart(3,'0')+'°';$('power').textContent=Math.round(s.throttle*100)+'%';$('thrust').style.width=s.throttle*100+'%';$('state').textContent=s.ground?(s.speed>67?'PULL UP':'ON RUNWAY'):s.speed<76?'LOW SPEED':alt<45?'LOW ALTITUDE':s.throttle>.83?'AFTERBURNER':'';}
 function resetInput(){fingers.clear();keys.clear();controls.roll=0;controls.pitch=0;}
 function start(air){s=spawn(air);previous={...s};visual=s;controls.throttle=s.throttle;resetInput();mode='play';$('overlay').hidden=true;$('hud').hidden=false;acc=0;camera(0,true);hud();}
@@ -101,13 +112,13 @@ $('air').onclick=()=>{if(mode==='pause'){mode='play';$('overlay').hidden=true;$(
 function engine(){if(muted||mode!=='play'){if(soundGain&&audio)soundGain.gain.setTargetAtTime(0,audio.currentTime,.07);return;}if(!audio)return;const t=audio.currentTime;soundGain.gain.setTargetAtTime(.009+s.throttle*.07+s.boost*.09,t,.08);engineFilter.frequency.setTargetAtTime(65+s.speed*.9+s.throttle*310+s.boost*400,t,.08);engineTone.frequency.setTargetAtTime(24+s.throttle*55+s.boost*22,t,.08);}
 $('sound').onclick=async()=>{muted=!muted;$('sound').textContent=muted?'SOUND OFF':'SOUND ON';if(!muted){try{if(!audio){const A=window.AudioContext||window.webkitAudioContext;audio=new A();soundGain=audio.createGain();soundGain.gain.value=0;engineFilter=audio.createBiquadFilter();engineFilter.type='lowpass';const buf=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;const noise=audio.createBufferSource();noise.buffer=buf;noise.loop=true;noise.connect(engineFilter);engineTone=audio.createOscillator();engineTone.type='triangle';engineTone.connect(engineFilter);engineFilter.connect(soundGain);soundGain.connect(audio.destination);noise.start();engineTone.start();}await audio.resume();}catch{muted=true;$('sound').textContent='SOUND OFF';}}engine();};
 canvas.addEventListener('pointerdown',e=>{if(mode!=='play'||e.button>0)return;const role=e.clientX<W*.5?'stick':'throttle';if([...fingers.values()].some(f=>f.role===role))return;e.preventDefault();canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{role,x:e.clientX,y:e.clientY,throttle:controls.throttle});});
-canvas.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;e.preventDefault();const scale=clamp(Math.min(W,H)*.24,58,120);const dead=v=>Math.sign(v)*clamp((Math.abs(v)-.06)/.94,0,1);if(f.role==='stick'){controls.roll=dead((e.clientX-f.x)/scale);controls.pitch=stickPitch(e.clientY-f.y,scale);}else controls.throttle=clamp(f.throttle+(f.y-e.clientY)/Math.max(100,H*.48),0,1);});
+canvas.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;e.preventDefault();const scale=clamp(Math.min(W,H)*.24,58,120);if(f.role==='stick'){const axes=stickAxes(e.clientX-f.x,e.clientY-f.y,scale);controls.roll=axes.roll;controls.pitch=axes.pitch;}else controls.throttle=clamp(f.throttle+(f.y-e.clientY)/Math.max(100,H*.48),0,1);});
 function release(e){const f=fingers.get(e.pointerId);if(f?.role==='stick'){controls.roll=0;controls.pitch=0;}fingers.delete(e.pointerId);}
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,release);
 const used=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ControlLeft','ControlRight','Escape','KeyP','KeyR']);
 addEventListener('keydown',e=>{if(!used.has(e.code))return;e.preventDefault();if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){if(mode==='play')menu('pause');else if(mode==='pause')$('air').click();return;}if(!e.repeat&&e.code==='KeyR'&&mode!=='menu'){start(!s.ground);return;}keys.add(e.code);});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{if(mode==='play')menu('pause');});document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')menu('pause');});
 function input(dt){const has=(...k)=>k.some(x=>keys.has(x));const r=Number(has('ArrowRight','KeyD'))-Number(has('ArrowLeft','KeyA')),p=Number(has('ArrowDown','KeyS'))-Number(has('ArrowUp','KeyW'));controls.throttle=clamp(controls.throttle+(Number(has('ShiftLeft','ShiftRight'))-Number(has('ControlLeft','ControlRight')))*dt*.55,0,1);return {roll:r||controls.roll,pitch:p||controls.pitch,throttle:controls.throttle};}
 camera(0,true);
-function frame(now){const dt=Math.min(.08,(now-last)/1000||0);last=now;clock+=dt;if(mode==='play'){acc+=dt;const cmd=input(dt);while(acc>=1/120){previous={...s};step(s,cmd,1/120);acc-=1/120;}visual=interpolateFlight(previous,s,acc*120);camera(dt);hud();if(qaMode)canvas.dataset.flight=JSON.stringify({heading:visual.heading,bank:visual.bank,pitch:visual.pitch,rollRate:visual.rollRate,pitchRate:visual.pitchRate,turnRate:s.turnRate,camRight:cam.right,camForward:cam.forward,camLift:cam.lift,camSide:cam.side,camLead:cam.lead,camUp:cam.up,camRollLag:cam.rollLag,axes:jetBasis,x:visual.x,y:visual.y,z:visual.z,speed:visual.speed,ground:visual.ground,boost:visual.boost});if(s.crash)menu('crash');}else if(mode==='menu'){camera(dt);}engine();const start=performance.now();render();renderMs=damp(renderMs,performance.now()-start,2,dt);if(renderMs>22)quality=0;else if(renderMs<9)quality=1;requestAnimationFrame(frame);}
+function frame(now){const dt=Math.min(.08,(now-last)/1000||0);last=now;clock+=dt;if(mode==='play'){acc+=dt;const cmd=input(dt);while(acc>=1/120){previous={...s};step(s,cmd,1/120);acc-=1/120;}visual=interpolateFlight(previous,s,acc*120);camera(dt);hud();if(s.crash)menu('crash');}else if(mode==='menu'){camera(dt);}engine();const start=performance.now();render();renderMs=damp(renderMs,performance.now()-start,2,dt);if(renderMs>22)quality=0;else if(renderMs<9)quality=1;requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {spawn,step,height,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight} from './flight.mjs';
+import {spawn,step,height,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
 const flat={roll:0,pitch:0,throttle:.65},dp=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
 const run=(s,c,t)=>{for(let i=0;i<Math.round(t*120);i++)step(s,c,1/120);return s;};
 const high=()=>Object.assign(spawn(true),{y:1600,speed:220});
@@ -44,4 +44,29 @@ for(const [roll,pitch] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[.4,-.5]])for(
  for(let n=0;n<150;n++){step(s,{roll:0,pitch:0,throttle},1/120);chasePose(s,cam,1/120);const b=aircraftBasis(s);assert.ok(dp(b.forward,last.forward)>.999&&dp(b.right,last.right)>.999&&dp(cam.right,oldCam)>.998);last=b;oldCam=[...cam.right];}
  assert.ok(dp(at.forward,last.forward)>.99&&dp(at.right,last.right)>.99);
 }
-console.log('Body-local pitch/roll, full aerobatics, camera lag and release sweep passed');
+
+// Pure pitch at inverted and banked attitudes must preserve the wing axis,
+// and cannot create roll, yaw, lateral camera kick or diagonal gaze lead.
+for(const bank of [0,.8,1.57,2.5,Math.PI,-2.5])for(const sign of [-1,1]){
+ const s=Object.assign(high(),{bank,pitch:.1}),b=aircraftBasis(s),c={};chasePose(s,c,0,true);
+ for(let n=0;n<160;n++){
+  step(s,{...flat,pitch:sign},1/120);chasePose(s,c,1/120);
+  assert.ok(dp(aircraftBasis(s).right,b.right)>.999999999,'pitch preserves local right');
+  assert.ok(Math.abs(s.rollRate)+Math.abs(s.turnRate)+Math.abs(c.side)+Math.abs(c.lead)<1e-8,'pitch has no lateral kick');
+  assert.ok(Math.abs(c.rollLag)<1e-8,'pitch has no camera roll');
+ }
+}
+for(const dy of [-90,90])for(const dx of [-12,0,12]){const a=stickAxes(dx,dy,100);assert.ok(a.roll===0&&Math.sign(a.pitch)===Math.sign(dy));}
+assert.ok(stickAxes(85,85,100).roll>.8&&stickAxes(85,85,100).pitch>.8);
+assert.ok(stickAxes(-90,12,100).pitch===0&&stickAxes(-90,12,100).roll<-.8);
+const clouds=cloudPuffs(),cloud=clouds[0],p=cloud.puffs[1],worldBefore=JSON.stringify(clouds);
+const level=spawn(true),inverted=Object.assign(spawn(true),{bank:Math.PI});
+const c1={},c2={};chasePose(level,c1,0,true);chasePose(inverted,c2,0,true);
+const project=(c,v)=>{const a=cameraSpace(c,v);return [a[0]/a[2],a[1]/a[2]];};
+const axis=(c)=>{const a=project(c,p[0]),b=project(c,p[10]);return [a[0]-b[0],a[1]-b[1]];};
+const upright=axis(c1),upside=axis(c2);
+assert.ok(upright[0]*upside[0]<0&&Math.abs(upright[1])<.001&&Math.abs(upside[1])<.001,'cloud tangent follows world under roll');
+assert.ok(JSON.stringify(clouds)===worldBefore);
+for(const b of clouds)for(const puff of b.puffs)assert.ok(puff.length===20&&puff.every(v=>v.every(Number.isFinite)));
+
+console.log('Body-local controls, isolated inverted pitch, world cloud geometry and camera lag passed');

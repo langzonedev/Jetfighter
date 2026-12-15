@@ -11,7 +11,7 @@ try{
  await page.waitForFunction(()=>document.getElementById('hud').hidden===false);
  const cdp=await context.newCDPSession(page);
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:180,y:200,id:1},{x:700,y:250,id:2}]});
- await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:180,y:275,id:1},{x:700,y:20,id:2}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:180,y:255,id:1},{x:700,y:20,id:2}]});
  await page.waitForFunction(()=>Number(document.querySelector('#alt').textContent)>180,{},{timeout:15000});
  assert.equal(await page.locator('#power').textContent(),'100%');
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
@@ -20,7 +20,7 @@ try{
  await page.screenshot({path:'flight-mobile.png'});
  const beforeDive=Number(await page.locator('#alt').textContent());
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:180,y:210,id:1}]});
- await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:180,y:140,id:1}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:180,y:95,id:1}]});
  await page.waitForFunction(a=>Number(document.querySelector('#alt').textContent)<a-8,beforeDive,{timeout:8000});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await page.locator('#pause').click();

@@ -1,6 +1,6 @@
 # Jetfighter — Lang Systems
 
-**Flight lab v0.3.0 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
+**Flight lab v0.3.1 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
 
 A bright coastal free-flight sandbox with an original stylised F-35A-inspired mesh. Fly from the runway or start airborne; learn the handling before combat is considered. Arcade flight approximation, not a simulator or flight training aid.
 
@@ -9,7 +9,7 @@ A bright coastal free-flight sandbox with an original stylised F-35A-inspired me
 | Bank / coordinated turn | Drag left half horizontally | A/D or arrows |
 | Pitch | Pull down on left half to climb, push up to descend | S / down arrow climbs; W / up arrow dives |
 | Throttle | Slide right half up/down; setting persists | Shift/Ctrl |
-| Level | Release left gesture | Release steering |
+| Hold attitude | Release left gesture; counter-steer to level | Release steering; counter-steer to level |
 | Pause | Pause control | Esc / P |
 | Restart | Menu | R |
 
@@ -31,3 +31,6 @@ Small stick deflections bank and pitch normally. Hold full sideways input with p
 
 ### v0.3.0 — cinematic arcade flight
 Supersedes v0.2.0 manoeuvre entry restrictions: full single-axis deflection immediately starts a continuous roll or loop in the air, at any speed or altitude. Diagonal bank + pull gives a sharp turn. Partial input remains intuitive; release levels the aircraft. Full throttle gives immediate acceleration, punchier engine and exhaust, a wider chase lens and stronger motion cues; idle is noticeably slower/heavier without taking steering away. Terrain contact remains consequential. The model is intentionally cinematic, not a flight simulator. Actual trees are scenery, not individual colliders in this slice.
+
+### v0.3.1 — locked chase camera and smooth attitude control
+Supersedes automatic self-levelling. Releasing the stick smoothly stops rotation and holds the resulting attitude; counter-steer to level out. Small deflections are finely graduated and full deflections permit continuous rolls/loops. Diagonal bank/pull blends into a coordinated turn. The camera rides the jet's actual local rear frame, including roll, with a restrained boost boom/FOV change and terrain clearance. Interpolated rendering shares one aircraft pose with the camera.

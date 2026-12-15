@@ -16,3 +16,6 @@ Operator requested full loops and rolls, tighter turns and meaningful thrust. Pa
 
 ## v0.3.0 — cinematic arcade handling
 Operator explicitly prioritised fun over simulation. Removed airborne speed/altitude/hold-time gates; immediate full-axis roll/loop, diagonals give high-rate coordinated turns. Boost acceleration, camera, audio, wingtip and speed cues amplified; idle heavy but steerable. Ground contact still matters; individual tree collision is not implemented. Deterministic near-ground recovery and camera tests added. v0.2.0 browser and Pages workflows passed (49538993570, 49538992328). v0.3.0 exact CI and subjective device feel remain separate gates. No arcade promotion.
+
+## v0.3.1 — smooth locked camera
+Operator reported chaotic snap-back and jerky motion in v0.3.0 (CI 49541476843 passed). Replaced attitude reset with continuous rate response, bounded angular acceleration and neutral attitude hold; continuous roll/loop remains available. Aircraft-relative camera follows full pitch/bank/heading, with terrain clearance only and mild boost movement. Interpolate fixed-step poses for rendering. Checks exercise inverted release, full rotations, camera alignment and wrap interpolation. Subjective physical-device motion remains open. No Arcade promotion.

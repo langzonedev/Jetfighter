@@ -10,3 +10,5 @@
 - v0.2.0: continuous positive/negative full rolls and loops at suitable altitude/speed; partial input stays assisted; combined bank/pull tightens turn and costs energy; idle decelerates and sinks, afterburner restores energy; camera remains in front of its near plane through full pitch rotations. Physical playtesting remains required.
 
 - v0.3.0 supersedes v0.2.0 entry gates: immediate airborne full-axis roll/loop regardless of speed or altitude; diagonal bank/pull tightens turn; boost saves a recoverable low-altitude dive, idle retains control; no automatic terrain avoidance. Camera and visual/audio cues reinforce speed, no extra controls. Device feel is an explicit human gate.
+
+- v0.3.1: release stops rotation without forcing attitude to centre; no angular discontinuity across full rolls/loops or wrap; chase camera retains jet-relative alignment throughout manoeuvres, with restrained thrust movement and terrain clearance. Device motion comfort remains open.

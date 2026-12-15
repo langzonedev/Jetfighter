@@ -25,11 +25,16 @@ jobs:
           npx playwright install --with-deps chromium
           python3 -m http.server 8080 >/tmp/jetfighter-http.log 2>&1 &
           node browser.test.mjs
+      - name: Assemble exact candidate for visual review
+        if: always()
+        run: mkdir -p candidate && cp index.html style.css game.mjs flight.mjs sw.js icon.svg manifest.webmanifest candidate/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: flight-browser-evidence
-          path: flight-*.png
+          path: |
+            flight-*.png
+            candidate/
           if-no-files-found: ignore
   deploy:
     if: github.ref == 'refs/heads/main'

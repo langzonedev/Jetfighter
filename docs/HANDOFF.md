@@ -25,3 +25,5 @@ Operator liked powered control/roll/loop feel but still observed snap-back at re
 
 ## v0.4.0 staged polish
 Operator reported inverted control after manoeuvres and rigid camera. Local body-frame rotations replace world-axis Euler integration. Camera roll/pitch lag and lateral kick remain bounded, no horizon reset. 7,798 deterministic assertions passed in initial source evaluation; staged real Chromium tests for touch signs, inverted pitch, roll visibility, full loop, boost turn, release, takeoff and offline. No independent agents or physical-device access available in this session; no Arcade integration. Promotion requires staged CI result.
+
+Staged cycle 1: commit d0263e24, Actions 49546444452, all nine Chromium scenarios passed, zero uncaught errors; screenshots roll/boost turn/loop downloaded and inspected. Review: visual banking was visible but lateral framing modest. Cycle 2 increases bounded roll lag and gaze lead (no changes to control or throttle), adds complete roll with rendered camera-relative wing tilt, near-terrain boost recovery, frame pacing and exact candidate artifact for local browser review. Promotion remains gated.

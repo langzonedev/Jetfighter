@@ -28,14 +28,15 @@ for(const sign of [-1,1])for(const mode of ['roll','pitch']){
   assert.ok(Math.abs(dp(b.right,b.up))<1e-8&&Math.abs(dp(b.right,b.forward))<1e-8);
   last=b;
  }
- assert.ok(accumulated>Math.PI*2&&!s.crash,'full rotation');if(mode==='roll')assert.ok(peakLag>.3&&peakLag<=.52);
+ assert.ok(accumulated>Math.PI*2&&!s.crash,'full rotation');if(mode==='roll')assert.ok(peakLag>.5&&peakLag<=.74);
  const at=aircraftBasis(s);run(s,flat,.25);const held=aircraftBasis(s);
  assert.ok(dp(at.forward,held.forward)>.99&&dp(at.right,held.right)>.99);
  for(let i=0;i<180;i++){step(s,flat,1/120);chasePose(s,cam,1/120);}
  assert.ok(dp(held.forward,aircraftBasis(s).forward)>.9999&&dp(held.right,aircraftBasis(s).right)>.9999);
- assert.ok(Math.abs(cam.rollLag)<.004&&Math.abs(cam.side)<.02);
+ assert.ok(Math.abs(cam.rollLag)<.006&&Math.abs(cam.side)<.02&&Math.abs(cam.lead)<.03);
 }
 const t=run(high(),{roll:1,pitch:1,throttle:1},1.5);assert.ok(t.heading>.35&&!t.crash,'hard turn');
+let rescue=Object.assign(spawn(true),{y:35,speed:110,pitch:-.45,vy:-45});run(rescue,{roll:1,pitch:1,throttle:1},1);assert.ok(!rescue.crash&&rescue.vy>20&&rescue.y>35);
 let near=Object.assign(spawn(true),{y:9,pitch:1.48,speed:75});chasePose(near,cam,0,true);assert.ok(cameraSpace(cam,[near.x,near.y,near.z])[2]>8);
 for(const [roll,pitch] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[.4,-.5]])for(const throttle of [0,.65,1]){
  let s=high();run(s,{roll,pitch,throttle},.8);chasePose(s,cam,0,true);

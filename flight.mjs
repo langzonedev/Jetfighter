@@ -106,10 +106,11 @@ export function chasePose(s,cam,dt,snap=false){
  const {right,up,forward}=aircraftBasis(s),back=18+(s.boost??0)*1.0,rise=4.4;
  const follow=(v,t,k)=>snap?t:damp(v??t,t,k,dt);
  cam.back=follow(cam.back,back,4);
- cam.rollLag=follow(cam.rollLag,clamp((s.rollRate??0)*.23,-.52,.52),4);
+ cam.rollLag=follow(cam.rollLag,clamp((s.rollRate??0)*.31,-.74,.74),3.6);
  cam.pitchLag=follow(cam.pitchLag,clamp((s.pitchRate??0)*.10,-.16,.16),4.5);
  const turn=clamp((s.turnRate??0)*2.1+(s.rollRate??0)*.42+Math.sin(s.bank)*(s.pitchRate??0)*.72,-2.5,2.5);
  cam.side=follow(cam.side,-turn,3.6);
+ cam.lead=follow(cam.lead,turn*1.35,3.2);
  const c=Math.cos(cam.rollLag),n=Math.sin(cam.rollLag),lagRight=combine(right,up,c,n),lagUp=combine(up,right,c,-n);
  cam.x=s.x-forward[0]*cam.back+lagUp[0]*rise+right[0]*cam.side;
  cam.y=s.y-forward[1]*cam.back+lagUp[1]*rise+right[1]*cam.side;
@@ -120,7 +121,7 @@ export function chasePose(s,cam,dt,snap=false){
  cam.x-=Math.sin(s.heading)*retreat;cam.z-=Math.cos(s.heading)*retreat;
  cam.y=Math.max(cam.y+cam.lift,Math.max(0,height(cam.x,cam.z))+3.4);
  const ahead=9*(1-clamp(cam.lift/10,0,1));
- cam.forward=unit([s.x+forward[0]*ahead-up[0]*cam.pitchLag*8-cam.x,s.y+forward[1]*ahead-up[1]*cam.pitchLag*8-cam.y,s.z+forward[2]*ahead-up[2]*cam.pitchLag*8-cam.z]);
+ cam.forward=unit([s.x+forward[0]*ahead-up[0]*cam.pitchLag*8+right[0]*cam.lead-cam.x,s.y+forward[1]*ahead-up[1]*cam.pitchLag*8+right[1]*cam.lead-cam.y,s.z+forward[2]*ahead-up[2]*cam.pitchLag*8+right[2]*cam.lead-cam.z]);
  const projection=dot(lagRight,cam.forward);
  let r=lagRight.map((x,i)=>x-projection*cam.forward[i]);if(Math.hypot(...r)<.001)r=cross(lagUp,cam.forward);
  cam.right=unit(r);cam.up=unit(cross(cam.forward,cam.right));return cam;

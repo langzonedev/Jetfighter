@@ -70,3 +70,16 @@ assert.ok(JSON.stringify(clouds)===worldBefore);
 for(const b of clouds)for(const puff of b.puffs)assert.ok(puff.length===20&&puff.every(v=>v.every(Number.isFinite)));
 
 console.log('Body-local controls, isolated inverted pitch, world cloud geometry and camera lag passed');
+
+import {surface,terrainVisible,TILE} from './world.mjs';
+import {makeCrash,updateCrash,CRASH_DURATION} from './crash.mjs';
+for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++)assert.ok(Math.abs(surface(i*TILE,j*TILE)-Math.max(0,height(i*TILE,j*TILE)))<1e-8);
+assert.ok(terrainVisible([0,1000,0],[0,1000,2000]));
+let hidden=0;for(let x=700;x<4000;x+=200)for(let z=-2500;z<2500;z+=300){const y=surface(x,z)+8;if(!terrainVisible([0,20,0],[x,y,z]))hidden++;}
+assert.ok(hidden>30);
+let crashed=Object.assign(spawn(true),{x:0,y:5,z:400,speed:200,pitch:-.6,crash:true});
+let fx=makeCrash(crashed);assert.ok(fx.items.length===111&&fx.items.some(p=>p.kind==='fire')&&fx.items.some(p=>p.kind==='metal')&&fx.items.some(p=>p.kind==='smoke'));
+for(let n=0;n<383;n++){assert.ok(!updateCrash(fx,1/120));assert.ok(fx.items.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)));}
+assert.ok(updateCrash(fx,1/120));assert.ok(Math.abs(fx.age-CRASH_DURATION)<1e-8);
+assert.ok(makeCrash(crashed,true).items.length<fx.items.length);
+console.log('Fixed terrain grid, line of sight and delayed crash lifecycle passed');

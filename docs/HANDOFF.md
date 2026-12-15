@@ -30,3 +30,6 @@ Staged cycle 1: commit d0263e24, Actions 49546444452, all nine Chromium scenario
 
 ## v0.4.1 world and control consistency
 Operator reported apparent diagonal roll during inverted pull and screen-aligned clouds. Root causes: pitch-induced camera side/lead based on Euler bank, unfiltered small thumb drift, cloud silhouettes drawn as screen ellipses. Fix: intentional diagonal-rate camera kick, soft axis filtering, and world-space cloud puff vertices projected through terrain camera. Tests compare local wing axis during inverted pull, camera offsets, world geometry and actual Chromium gestures/screenshots. Throttle and deliberate aerobatics unchanged. Stage before main; no Arcade entry.
+
+## v0.4.2 terrain and impact
+Operator accepted v0.4.1 movement, reported trees visible through land and immediate crash menu. Opaque world uses shared GPU depth buffer, fixed triangulation and shared ground props; fallback uses depth order and heightfield line of sight. Crash state freezes flight, animates world-space particles for 3.2 seconds then opens menu. Stage browser test exercises true depth (order-independent overlapping surfaces), terrain fallback, intentional ground impact, visible debris and delayed retry. Flight model unchanged. Physical-device performance remains open; no Arcade integration.

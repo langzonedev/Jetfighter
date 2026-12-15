@@ -1,6 +1,6 @@
 # Jetfighter — Lang Systems
 
-**Flight lab v0.4.1 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
+**Flight lab v0.4.2 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
 
 A bright coastal free-flight sandbox with an original stylised F-35A-inspired mesh. Fly from the runway or start airborne; learn the handling before combat is considered. Arcade flight approximation, not a simulator or flight training aid.
 
@@ -43,3 +43,6 @@ Pull back/down pitches toward the canopy even when inverted; push forward/up pit
 
 ### v0.4.1 — isolated pitch and world-fixed clouds
 Pure pitch never drives lateral camera kick; deliberate diagonal controls and rolls still do. Touch input filters small accidental cross-axis thumb drift while preserving intentional diagonal gestures. Cloud silhouettes are fixed world-space geometry projected like terrain, not screen-aligned ellipses. A banked aircraft naturally pitches in its own plane, not necessarily the world's vertical plane.
+
+### v0.4.2 — solid terrain and cinematic impact
+Opaque land, trees, runways and buildings share a depth-tested WebGL layer, with a heightfield-aware Canvas fallback. Fixed terrain tessellation preserves the shape across quality changes. Ground impact triggers a 3.2-second cinematic with fireball, debris, sparks and smoke, a gentle impact camera, optional crash audio, then the normal restart menu. Flight control and throttle tuning unchanged.

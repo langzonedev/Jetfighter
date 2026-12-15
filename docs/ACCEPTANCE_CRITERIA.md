@@ -18,3 +18,5 @@
 - v0.4.0: body-local pitch directions even inverted, correct visible rolls, full loop, bounded camera kick, smooth release, retained boost. Staged Chromium required before main.
 
 - v0.4.1: pure inverted pitch preserves local wing axis with no side kick or roll, slight thumb drift does not introduce unintended roll, deliberate diagonal turn unchanged; cloud silhouettes invert with the world horizon, never as screen-aligned sprites. Staged Chromium evidence required.
+
+- v0.4.2: foreground terrain occludes distant props regardless of draw order, fixed triangulation, fallback visibility; ground collision plays visible fire/smoke/debris for 3.2 seconds before menu; restart clears effect, normal landing does not explode, prior flight and PWA checks remain green.

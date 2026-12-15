@@ -51,6 +51,29 @@ try{
  await touch('touchEnd',[]);await page.waitForTimeout(450);const before=await read();await page.waitForTimeout(650);const after=await read();assert.ok(dp(before.axes.forward,after.axes.forward)>.9998&&dp(before.axes.right,after.axes.right)>.9998);assert.ok(after.speed>before.speed-10&&await page.locator('#power').textContent()==='100%');reports.push('dual touch boost and hard turn, camera kick, release hold');
  await page.locator('#pause').click();assert.ok(await page.locator('#overlay').isVisible());await page.getByRole('button',{name:/RESUME FLIGHT/}).click();
  await page.goto('http://127.0.0.1:8080/?qa=1');await page.getByRole('button',{name:/RUNWAY START/}).click();await touch('touchStart',[{x:180,y:200,id:1},{x:700,y:250,id:2}]);await touch('touchMove',[{x:180,y:255,id:1},{x:700,y:20,id:2}]);await wait(()=>!JSON.parse(document.querySelector('#view').dataset.flight).ground);await release();reports.push('runway takeoff and pause/resume');
+
+ // Exact GPU depth fixture: closer green terrain must hide farther brown
+ // tree even when drawn first, then reverse submission order.
+ const depth=await page.evaluate(async()=>{
+  const {createWorldRenderer}=await import('./world.mjs');const r=createWorldRenderer();if(!r)return {supported:false};
+  const quad=z=>[[-4,-4,z],[4,-4,z],[4,4,z],[-4,4,z]],front={pts:quad(8),color:'#427e65'},back={pts:quad(12),color:'#a64b26'};
+  r.draw([front,back],v=>v,100,100,70,1);const first=r.readPixel(50,50);
+  r.draw([back,front],v=>v,100,100,70,1);const second=r.readPixel(50,50);
+  return {supported:true,first,second};
+ });
+ assert.ok(depth.supported,'WebGL depth renderer available');assert.deepEqual(depth.first,depth.second);assert.ok(depth.first[1]>depth.first[0]&&depth.first[1]>depth.first[2]);reports.push('true depth occlusion independent of submission order');
+ await start();const rendered=await read();assert.equal(rendered.world.renderer,'webgl-depth');
+ await gesture(0,-65);await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]<-.72);await release();
+ await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).mode==='impact');
+ const impact=await read();assert.ok(impact.crashParticles>50);assert.ok(!(await page.locator('#overlay').isVisible()));
+ await page.waitForTimeout(350);await page.screenshot({path:'flight-impact-fireball.png'});
+ assert.equal((await read()).mode,'impact');
+ await page.waitForTimeout(900);await page.screenshot({path:'flight-impact-smoke.png'});
+ assert.ok(!(await page.locator('#overlay').isVisible()));
+ await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).mode==='crash');
+ assert.ok((await read()).crashAge>=3.19&&await page.locator('#overlay').isVisible());
+ await page.getByRole('button',{name:/FREE FLIGHT/}).click();await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).mode==='play');assert.equal((await read()).crashAge,null);reports.push('ground impact, fireball and debris, delayed menu, clean retry');
+
  await start();const pacing=await page.evaluate(()=>new Promise(resolve=>{const gaps=[];let last=performance.now();function frame(t){gaps.push(t-last);last=t;if(gaps.length>=120){gaps.shift();gaps.sort((a,b)=>a-b);resolve({medianMs:gaps[Math.floor(gaps.length*.5)],p95Ms:gaps[Math.floor(gaps.length*.95)],samples:gaps.length});}else requestAnimationFrame(frame);}requestAnimationFrame(frame);}));
  console.log('Emulated browser frame pacing: '+JSON.stringify(pacing));await page.screenshot({path:'flight-cruise.png'});
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});await wait(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await page.getByRole('button',{name:/FREE FLIGHT/}).click();assert.ok(await page.locator('#hud').isVisible());reports.push('offline reopen');await context.close();

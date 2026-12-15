@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import {spawn,step,height,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
+import {spawn,step,height,groundInfo,landingContact,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
 const flat={roll:0,pitch:0,throttle:.65},dp=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
 const run=(s,c,t)=>{for(let i=0;i<Math.round(t*120);i++)step(s,c,1/120);return s;};
 const high=()=>Object.assign(spawn(true),{y:1600,speed:220});
 let a=run(spawn(true),flat,5);assert.ok(a.z>1500&&a.y===430&&!a.crash);
 let f=run(spawn(false),{roll:0,pitch:.7,throttle:1},3);assert.ok(!f.ground&&!f.crash&&f.y>5);
 let g=Object.assign(spawn(true),{y:7,z:300,speed:82,vy:-4,pitch:-.04});run(g,{...flat,throttle:.2},2);assert.ok(g.ground&&g.landings===1&&!g.crash);
-let h=Object.assign(spawn(true),{x:2000,y:Math.max(0,height(2000,0))+3,z:0,vy:-40});run(h,{...flat,pitch:-.7},1);assert.ok(h.crash);
+let h=Object.assign(spawn(true),{x:2000,y:surface(2000,0)+3,z:0,vy:-40});run(h,{...flat,pitch:-.7},1);assert.ok(h.crash);
 assert.ok(run(high(),{...flat,throttle:1},3).speed>340);
 assert.ok(run(high(),{...flat,throttle:0},10).speed<55);
 assert.ok(stickPitch(100,100)===1&&stickPitch(-100,100)===-1);
@@ -83,3 +83,17 @@ for(let n=0;n<383;n++){assert.ok(!updateCrash(fx,1/120));assert.ok(fx.items.ever
 assert.ok(updateCrash(fx,1/120));assert.ok(Math.abs(fx.age-CRASH_DURATION)<1e-8);
 assert.ok(makeCrash(crashed,true).items.length<fx.items.length);
 console.log('Fixed terrain grid, line of sight and delayed crash lifecycle passed');
+
+for(const [kind,x] of [['runway',0],['grass',300]]){
+ const q=Object.assign(spawn(true),{x,z:500,y:surface(x,500)+2.2,speed:78,vy:-4,pitch:-.04});
+ run(q,{...flat,throttle:.12},.6);assert.ok(q.ground&&!q.crash&&q.landings===1&&q.groundKind===kind,kind+' landing');
+ run(q,{...flat,throttle:0},8);assert.ok(q.ground&&!q.crash&&q.speed<1,kind+' stopped');
+ run(q,{...flat,throttle:1,pitch:.7},4);assert.ok(!q.ground&&!q.crash&&q.y>surface(q.x,q.z)+5,kind+' takeoff');
+}
+const rough=Object.assign(spawn(true),{x:300,z:500,y:surface(300,500)+2.1,speed:82,vy:-14,pitch:-.19});run(rough,{...flat,throttle:.1},.4);assert.ok(rough.ground&&!rough.crash&&rough.touchdown==='rough');
+const taxi=Object.assign(spawn(false),{x:32,z:600,y:5,heading:Math.PI/2,speed:45});run(taxi,{...flat,throttle:.15},1);assert.ok(!taxi.crash&&taxi.ground&&taxi.groundKind==='grass');
+for(const [speed,vy,pitch,bank] of [[130,-90,-.9,0],[220,-3,-.04,0],[70,-4,-.04,Math.PI]])assert.ok(landingContact(Object.assign(spawn(true),{speed,vy,pitch,bank}),groundInfo(0,500))==='impact');
+const sea=Object.assign(spawn(true),{x:7000,z:500,y:2.1,speed:78,vy:-4,pitch:-.1});run(sea,{...flat,throttle:.1},.2);assert.ok(sea.crash&&sea.crashKind==='water');
+const splash=makeCrash(sea);assert.ok(splash.water&&splash.items.some(p=>p.kind==='spray')&&splash.items.some(p=>p.kind==='fire'));
+for(let n=0;n<384;n++)updateCrash(splash,1/120);assert.ok(splash.items.some(p=>(p.skips??0)>0),'water debris skips');
+console.log('Runway and grass landing, rollout, taxi, re-launch and water impact passed');

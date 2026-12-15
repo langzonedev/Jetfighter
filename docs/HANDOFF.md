@@ -36,3 +36,6 @@ Operator accepted v0.4.1 movement, reported trees visible through land and immed
 
 ## v0.4.3 impact visual refinement
 v0.4.2 staging run 49649778614 passed all 13 Chromium scenarios. Screenshot inspection found the impact camera too close to the explosion; widened to an elevated three-quarter shot, strengthened smoke and added browser framing assertion. Retest before final handoff. Flight physics unchanged.
+
+## v0.5.0 landing extension
+Existing runway landing retained; extend to suitable grass, rough touchdown, taxi/relaunch and distinct water impact. Authoritative triangulated ground surface shared with renderer. Stage before promotion. Physical device feel remains open; no arcade integration.

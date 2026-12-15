@@ -11,7 +11,25 @@ export function height(x,z){
  const flat=clamp((Math.abs(x)-190)/650,0,1)+clamp((Math.abs(z-750)-1500)/650,0,1);
  return mix(3,land,clamp(flat,0,1));
 }
-export function spawn(air=false){return {x:0,y:air?430:5,z:air?850:-340,heading:0,pitch:0,bank:0,speed:air?155:0,throttle:air?.64:0,boost:0,vy:0,ground:!air,crash:false,landings:0,distance:0,rolling:false,looping:false,rollRate:0,pitchRate:0,turnRate:0,bankTurn:0,axes:null};}
+export const TILE=190;
+// Rendered surface matches the same fixed triangular grid at every quality.
+export function surface(x,z){
+ const ix=Math.floor(x/TILE),iz=Math.floor(z/TILE),a=x/TILE-ix,b=z/TILE-iz;
+ const h=(i,j)=>Math.max(0,height(i*TILE,j*TILE));
+ const h00=h(ix,iz),h11=h(ix+1,iz+1);
+ return a>=b?h00+(h(ix+1,iz)-h00)*a+(h11-h(ix+1,iz))*b:h00+(h11-h(ix,iz+1))*a+(h(ix,iz+1)-h00)*b;
+}
+export function groundInfo(x,z,heading=0){
+ const y=surface(x,z),d=8,hx=(surface(x+d,z)-surface(x-d,z))/(2*d),hz=(surface(x,z+d)-surface(x,z-d))/(2*d);
+ return {y,kind:y<.6?'water':runway(x,z)?'runway':'grass',slope:Math.hypot(hx,hz),grade:hx*Math.sin(heading)+hz*Math.cos(heading)};
+}
+export function landingContact(s,g){
+ if(g.kind==='water')return 'water';
+ const sink=Math.max(0,-s.vy+s.speed*Math.cos(s.pitch)*g.grade),a=Math.abs(s.bank),p=s.pitch,strip=g.kind==='runway'&&Math.abs(Math.sin(s.heading))<.34;
+ if(g.slope>.39||a>.65||p<-.40||p>.48||sink>(strip?26:20)||s.speed>(strip?155:125))return 'impact';
+ return sink>(strip?8:6)||a>.23||p<-.15||s.speed>(strip?115:90)||g.slope>.16?'rough':'safe';
+}
+export function spawn(air=false){return {x:0,y:air?430:5,z:air?850:-340,heading:0,pitch:0,bank:0,speed:air?155:0,throttle:air?.64:0,boost:0,vy:0,ground:!air,crash:false,landings:0,distance:0,rolling:false,looping:false,rollRate:0,pitchRate:0,turnRate:0,bankTurn:0,axes:null,groundKind:air?null:'runway',touchdown:null,landingTimer:0,crashKind:null};}
 const angleDamp=(a,b,k,dt)=>wrap(a+wrap(b-a)*(1-Math.exp(-k*dt)));
 export function step(s,cmd,dt){
  if(s.crash)return;
@@ -19,19 +37,21 @@ export function step(s,cmd,dt){
  const roll=clamp(cmd.roll||0,-1,1), pitch=clamp(cmd.pitch||0,-1,1);
  s.throttle=clamp(cmd.throttle,0,1);
  s.boost=damp(s.boost??0,clamp((s.throttle-.82)/.18,0,1),9,dt);
- const target=s.ground?300*s.throttle+110*s.boost:36+230*s.throttle+144*s.boost;
+ const g0=s.ground?groundInfo(s.x,s.z,s.heading):null;
+ s.landingTimer=Math.max(0,(s.landingTimer??0)-dt);
+ const target=s.ground?(g0.kind==='grass'?255:300)*s.throttle+110*s.boost:36+230*s.throttle+144*s.boost;
  const authority= s.ground?1:.86+.14*clamp(s.speed/160,0,1);
  const load=Math.abs(Math.sin(s.bank))*3+Math.abs(s.pitchRate)*2.5;
  const gravity=s.ground?0:6*Math.sin(s.pitch);
  const response=s.ground?.65:s.throttle<.05?.55:.32+.48*s.boost;
- s.speed=clamp(s.speed+((target-s.speed)*response-load-gravity-(s.ground?2:0))*dt,0,420);
+ s.speed=clamp(s.speed+((target-s.speed)*response-load-gravity-(s.ground?(g0.kind==='grass'?9:4)+(1-s.throttle)*(g0.kind==='grass'?10:6):0))*dt,0,420);
  if(s.ground){
   s.axes=null;s.rolling=s.looping=false;s.rollRate=s.pitchRate=s.turnRate=s.bankTurn=0;
   s.bank=angleDamp(s.bank,0,10,dt);
-  s.heading=wrap(s.heading+roll*clamp(s.speed/45,0,1)*.48*dt);
-  s.pitch=angleDamp(s.pitch,s.speed>45?Math.max(0,pitch)*.24:0,6,dt);
-  s.vy=0;
-  if(s.speed>57&&pitch>.13&&s.pitch>.035){s.ground=false;s.vy=2;s.y+=.2;}
+  s.heading=wrap(s.heading+roll*clamp(s.speed/7,0,1)*mix(.95,.40,clamp(s.speed/100,0,1))*dt);
+  const slopePitch=Math.atan(g0.grade),rotate=s.speed>45?Math.max(0,pitch)*.24:0;
+  s.pitch=angleDamp(s.pitch,slopePitch+rotate,6,dt);s.vy=0;
+  if(s.speed>(g0.kind==='grass'?68:57)&&pitch>.13&&s.pitch>slopePitch+.035&&g0.kind!=='water'&&g0.slope<.39&&s.landingTimer<.35){s.ground=false;s.groundKind=null;s.vy=Math.max(2,s.speed*Math.sin(s.pitch));s.y+=.5;}
  }else{
   // Controls always operate around the aircraft's local axes.
   const axes=aircraftBasis(s),shaped=v=>Math.sign(v)*(.16*Math.abs(v)+.84*Math.abs(v)**2);
@@ -64,15 +84,18 @@ export function step(s,cmd,dt){
  }
  const direction=aircraftBasis(s).forward;
  s.x+=direction[0]*s.speed*dt;s.z+=direction[2]*s.speed*dt;s.distance+=s.speed*dt;
- const floor=Math.max(0,height(s.x,s.z))+2;
+ const floor=surface(s.x,s.z)+2;
  if(s.ground){
-  s.y=floor;
-  if(!runway(s.x,s.z)&&s.speed>32)s.crash=true;
+  const g=groundInfo(s.x,s.z,s.heading);s.y=floor;s.groundKind=g.kind;
+  if(g.kind==='water'||(g.slope>.50&&s.speed>30)){s.crash=true;s.crashKind=g.kind==='water'?'water':'land';}
+  else if(g.slope>.39)s.speed=Math.min(s.speed,12);
  }else if(s.y<=floor){
-  const aligned=Math.abs(Math.sin(s.heading))<.27;
-  if(runway(s.x,s.z)&&aligned&&s.speed<125&&s.speed>35&&s.vy>-15&&Math.abs(s.bank)<.30&&Math.abs(s.pitch)<.25){
-    s.ground=true;s.landings++;s.y=floor;s.vy=0;s.pitch=0;s.bank=0;s.axes=null;s.rolling=s.looping=false;
-  }else{s.y=floor;s.crash=true;}
+  const g=groundInfo(s.x,s.z,s.heading),result=landingContact(s,g);s.y=floor;
+  if(result==='safe'||result==='rough'){
+   s.ground=true;s.groundKind=g.kind;s.touchdown=result;s.landings++;s.landingTimer=result==='rough'?1.1:.75;
+   s.speed*=result==='rough'?.79:.94;s.vy=0;s.pitch=clamp(s.pitch,Math.atan(g.grade)-.05,Math.atan(g.grade)+.12);
+   s.bank=0;s.axes=null;s.rolling=s.looping=false;s.rollRate=s.pitchRate=s.turnRate=s.bankTurn=0;
+  }else{s.crash=true;s.crashKind=result==='water'?'water':'land';}
  }
  if(s.y>3400){s.y=3400;s.vy=Math.min(0,s.vy);}
 }

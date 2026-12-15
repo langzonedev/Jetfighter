@@ -1,12 +1,5 @@
-import {clamp,height} from './flight.mjs';
-export const TILE=190;
-// Rendered surface matches the same fixed triangular grid at every quality.
-export function surface(x,z){
- const ix=Math.floor(x/TILE),iz=Math.floor(z/TILE),a=x/TILE-ix,b=z/TILE-iz;
- const h=(i,j)=>Math.max(0,height(i*TILE,j*TILE));
- const h00=h(ix,iz),h11=h(ix+1,iz+1);
- return a>=b?h00+(h(ix+1,iz)-h00)*a+(h11-h(ix+1,iz))*b:h00+(h11-h(ix,iz+1))*a+(h(ix,iz+1)-h00)*b;
-}
+import {clamp,height,TILE,surface} from './flight.mjs';
+export {TILE,surface};
 // Exact line-of-sight through the piecewise planar grid: evaluate all x/z
 // grid crossings and cell diagonals; between crossings height is linear.
 export function terrainVisible(from,to){

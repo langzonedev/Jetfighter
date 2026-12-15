@@ -1,6 +1,6 @@
 # Jetfighter — Lang Systems
 
-**Flight lab v0.4.3 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
+**Flight lab v0.5.0 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
 
 A bright coastal free-flight sandbox with an original stylised F-35A-inspired mesh. Fly from the runway or start airborne; learn the handling before combat is considered. Arcade flight approximation, not a simulator or flight training aid.
 
@@ -49,3 +49,6 @@ Opaque land, trees, runways and buildings share a depth-tested WebGL layer, with
 
 ### v0.4.3 — impact framing
 Elevated three-quarter impact camera, wider view and denser smoke make the crash readable instead of engulfing the chase camera. No change to flight or world depth rendering.
+
+### v0.5.0 — dry-land touchdown and water impacts
+Preserves runway landing and adds survivable grass landings, rough touchdown deceleration, taxi off runway and re-launch. Land on suitable dry ground with a reasonable descent and attitude. Water contact always crashes with spray, brief flames and skipping debris. Individual scenery remains non-collidable.

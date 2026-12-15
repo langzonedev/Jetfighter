@@ -74,6 +74,25 @@ try{
  assert.ok((await read()).crashAge>=3.19&&await page.locator('#overlay').isVisible());
  await page.getByRole('button',{name:/FREE FLIGHT/}).click();await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).mode==='play');assert.equal((await read()).crashAge,null);reports.push('ground impact, fireball and debris, delayed menu, clean retry');
 
+
+ const approach=async type=>{await page.goto('http://127.0.0.1:8080/?qa=1&approach='+type);await page.getByRole('button',{name:/FREE FLIGHT/}).click();};
+ for(const type of ['runway','grass','rough']){
+  await approach(type);await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.ground&&p.landings===1});
+  const landed=await read();assert.equal(landed.groundKind,type==='runway'?'runway':'grass');assert.equal(landed.touchdown,type==='rough'?'rough':'safe');assert.ok(!(await page.locator('#overlay').isVisible()));
+  await page.screenshot({path:'flight-landing-'+type+'.png'});
+  if(type!=='rough'){
+   await touch('touchStart',[{x:700,y:100,id:2}]);await touch('touchMove',[{x:700,y:360,id:2}]);await touch('touchEnd',[]);
+   await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).speed<1);
+   await touch('touchStart',[{x:180,y:200,id:1},{x:700,y:300,id:2}]);await touch('touchMove',[{x:180,y:255,id:1},{x:700,y:40,id:2}]);
+   await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return !p.ground&&p.landings===1&&p.mode==='play'});
+   await release();
+  }
+ }
+ reports.push('runway and grass landing, rough touchdown, stop and takeoff again');
+ await approach('water');await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).mode==='impact');
+ const splash=await read();assert.ok(splash.waterCrash&&splash.splashParticles>0);await page.waitForTimeout(350);await page.screenshot({path:'flight-water-splash.png'});
+ await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).skips>0);
+ await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).mode==='crash');reports.push('water splash, fire, skipping debris and delayed menu');
  await start();const pacing=await page.evaluate(()=>new Promise(resolve=>{const gaps=[];let last=performance.now();function frame(t){gaps.push(t-last);last=t;if(gaps.length>=120){gaps.shift();gaps.sort((a,b)=>a-b);resolve({medianMs:gaps[Math.floor(gaps.length*.5)],p95Ms:gaps[Math.floor(gaps.length*.95)],samples:gaps.length});}else requestAnimationFrame(frame);}requestAnimationFrame(frame);}));
  console.log('Emulated browser frame pacing: '+JSON.stringify(pacing));await page.screenshot({path:'flight-cruise.png'});
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});await wait(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await page.getByRole('button',{name:/FREE FLIGHT/}).click();assert.ok(await page.locator('#hud').isVisible());reports.push('offline reopen');await context.close();

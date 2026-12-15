@@ -42,8 +42,10 @@ try{
  await desktop.goto('http://127.0.0.1:8080/');
  await desktop.getByRole('button',{name:/FREE FLIGHT/}).click();
  await desktop.keyboard.down('d');
- await desktop.waitForTimeout(2500);
+ await desktop.keyboard.down('s');
+ await desktop.waitForTimeout(650);
  await desktop.keyboard.up('d');
+ await desktop.keyboard.up('s');
  assert.ok(Number((await desktop.locator('#heading').textContent()).replace('°',''))>5);
  const initialAlt=Number(await desktop.locator('#alt').textContent());
  await desktop.keyboard.down('s');

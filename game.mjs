@@ -80,22 +80,28 @@ function jet(){
  for(const q of f)face(q.p,q.c,'#627782');
  const nozzle=[];for(let i=0;i<12;i++){const a=i*tau/12;nozzle.push(jetPoint([Math.cos(a)*.79,Math.sin(a)*.79,-4.35]));}
  face(nozzle,'#293d48','#b3c3c5');
- const glow=clamp(s.throttle,0,1),after=clamp((glow-.83)/.17,0,1);
- if(glow>.1){const ring=[];for(let i=0;i<12;i++){const a=i*tau/12;ring.push(jetPoint([Math.cos(a)*.51,Math.sin(a)*.51,-4.42]));}face(ring,after>0?'#fff3bd':'#b5e2ef');if(after>0){const length=2.5+after*4+Math.sin(clock*36)*.4;face([jetPoint([-.52,0,-4.4]),jetPoint([0,.5,-4.4]),jetPoint([0,0,-4.4-length]),jetPoint([0,-.5,-4.4])],'#ffbb65');face([jetPoint([-.22,0,-4.5]),jetPoint([.22,0,-4.5]),jetPoint([0,0,-4.8-length*.8])],'#eaffff');}}
+ const glow=clamp(s.throttle,0,1),after=s.boost;
+ if(glow>.1){const ring=[];for(let i=0;i<12;i++){const a=i*tau/12;ring.push(jetPoint([Math.cos(a)*.51,Math.sin(a)*.51,-4.42]));}face(ring,after>0?'#fff3bd':'#b5e2ef');if(after>0){const length=2.0+after*6.2+Math.sin(clock*42)*.5;face([jetPoint([-.52,0,-4.4]),jetPoint([0,.5,-4.4]),jetPoint([0,0,-4.4-length]),jetPoint([0,-.5,-4.4])],'#ffbb65');face([jetPoint([-.22,0,-4.5]),jetPoint([.22,0,-4.5]),jetPoint([0,0,-4.8-length*.8])],'#eaffff');}}
  if(s.ground||s.speed<105){for(const x of [-1.1,1.1]){line3(jetPoint([x,-.4,-1]),jetPoint([x,-1.6,-1]),'#283b46',3);line3(jetPoint([x,-1.6,-1.35]),jetPoint([x,-1.6,-.55]),'#222d35',5);}line3(jetPoint([0,-.2,4]),jetPoint([0,-1.6,4]),'#283b46',3);}
 }
 function effects(){
- if(reduced)return;const intensity=clamp((s.speed-170)/130,0,1);if(!intensity)return;
- ctx.strokeStyle='rgba(235,250,255,'+(intensity*.35)+')';ctx.lineWidth=1.4;
- for(let i=0;i<19;i++){const a=rnd(i,3)*tau,r=(clock*(.45+intensity)+rnd(i,8))%1;if(r<.45)continue;const x=Math.cos(a),y=Math.sin(a),xx=W*.5+x*W*r*.8,yy=H*.44+y*H*r*.85;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+x*W*.04*intensity,yy+y*H*.05*intensity);ctx.stroke();}
+ if(reduced)return;
+ const boost=s.boost, speed=clamp((s.speed-100)/290,0,1), intensity=clamp(speed*.72+boost*.65,0,1);
+ if(intensity>.02){
+  ctx.strokeStyle='rgba(235,250,255,'+(intensity*.30)+')';ctx.lineWidth=1+boost*.65;
+  for(let i=0;i<24;i++){const a=rnd(i,3)*tau,r=(clock*(.27+speed*.72+boost*.65)+rnd(i,8))%1;if(r<.55)continue;const x=Math.cos(a),y=Math.sin(a),xx=W*.5+x*W*r*.8,yy=H*.44+y*H*r*.85;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+x*W*.045*intensity,yy+y*H*.06*intensity);ctx.stroke();}
+ }
+ // Short wingtip condensation during hard manoeuvres; tied to the jet.
+ const load=clamp((Math.abs(s.rollRate)*.20+Math.abs(s.pitchRate)*.29+Math.abs(Math.sin(s.bank))*.42)*clamp(s.speed/150,0,1),0,1);
+ if(load>.35&&!s.ground){for(const side of [-1,1]){line3(jetPoint([side*5.15,.08,-2.0]),jetPoint([side*5.15,.08,-5.5-load*7]),'rgba(245,251,255,'+((load-.35)*.6)+')',1.5);}}
 }
-function render(){F=chaseFocal(W,H,s.speed);sky();terrain();jet();effects();}
+function render(){F=chaseFocal(W,H,s.speed,reduced?0:s.boost);sky();terrain();jet();effects();}
 function hud(){const alt=Math.max(0,s.y-Math.max(0,height(s.x,s.z))-2);$('speed').textContent=Math.round(s.speed*1.944);$('alt').textContent=Math.round(alt*3.281);$('heading').textContent=String(Math.round((s.heading*180/Math.PI+360)%360)%360).padStart(3,'0')+'°';$('power').textContent=Math.round(s.throttle*100)+'%';$('thrust').style.width=s.throttle*100+'%';$('state').textContent=s.ground?(s.speed>67?'PULL UP':'ON RUNWAY'):s.speed<76?'LOW SPEED':alt<45?'LOW ALTITUDE':s.throttle>.83?'AFTERBURNER':'';}
 function resetInput(){fingers.clear();keys.clear();controls.roll=0;controls.pitch=0;}
 function start(air){s=spawn(air);controls.throttle=s.throttle;resetInput();mode='play';$('overlay').hidden=true;$('hud').hidden=false;acc=0;camera(0,true);hud();}
 function menu(kind){mode=kind;resetInput();$('overlay').hidden=false;$('hud').hidden=true;$('guide').hidden=kind==='crash';$('air').textContent=kind==='pause'?'RESUME FLIGHT  →':'FREE FLIGHT  ↗';$('ground').textContent=kind==='pause'?'RESTART RUNWAY  →':'RUNWAY START  →';$('message').textContent=kind==='crash'?'Flight ended. Try a gentler approach or head back into the sky.':kind==='pause'?'Flight paused. Resume when ready.':'The sky is yours. Find your line, open the throttle and feel the flight.';if(kind==='crash')$('guide').hidden=false;}
 $('air').onclick=()=>{if(mode==='pause'){mode='play';$('overlay').hidden=true;$('hud').hidden=false;acc=0;}else start(true);};$('ground').onclick=()=>start(false);$('pause').onclick=()=>menu('pause');
-function engine(){if(muted||mode!=='play'){if(soundGain&&audio)soundGain.gain.setTargetAtTime(0,audio.currentTime,.07);return;}if(!audio)return;const t=audio.currentTime;soundGain.gain.setTargetAtTime(.035+s.throttle*.08,t,.1);engineFilter.frequency.setTargetAtTime(90+s.speed*1.8,t,.12);engineTone.frequency.setTargetAtTime(35+s.throttle*45,t,.12);}
+function engine(){if(muted||mode!=='play'){if(soundGain&&audio)soundGain.gain.setTargetAtTime(0,audio.currentTime,.07);return;}if(!audio)return;const t=audio.currentTime;soundGain.gain.setTargetAtTime(.009+s.throttle*.07+s.boost*.09,t,.08);engineFilter.frequency.setTargetAtTime(65+s.speed*.9+s.throttle*310+s.boost*400,t,.08);engineTone.frequency.setTargetAtTime(24+s.throttle*55+s.boost*22,t,.08);}
 $('sound').onclick=async()=>{muted=!muted;$('sound').textContent=muted?'SOUND OFF':'SOUND ON';if(!muted){try{if(!audio){const A=window.AudioContext||window.webkitAudioContext;audio=new A();soundGain=audio.createGain();soundGain.gain.value=0;engineFilter=audio.createBiquadFilter();engineFilter.type='lowpass';const buf=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;const noise=audio.createBufferSource();noise.buffer=buf;noise.loop=true;noise.connect(engineFilter);engineTone=audio.createOscillator();engineTone.type='triangle';engineTone.connect(engineFilter);engineFilter.connect(soundGain);soundGain.connect(audio.destination);noise.start();engineTone.start();}await audio.resume();}catch{muted=true;$('sound').textContent='SOUND OFF';}}engine();};
 canvas.addEventListener('pointerdown',e=>{if(mode!=='play'||e.button>0)return;const role=e.clientX<W*.5?'stick':'throttle';if([...fingers.values()].some(f=>f.role===role))return;e.preventDefault();canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{role,x:e.clientX,y:e.clientY,throttle:controls.throttle});});
 canvas.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;e.preventDefault();const scale=clamp(Math.min(W,H)*.24,58,120);const dead=v=>Math.sign(v)*clamp((Math.abs(v)-.06)/.94,0,1);if(f.role==='stick'){controls.roll=dead((e.clientX-f.x)/scale);controls.pitch=stickPitch(e.clientY-f.y,scale);}else controls.throttle=clamp(f.throttle+(f.y-e.clientY)/Math.max(100,H*.48),0,1);});

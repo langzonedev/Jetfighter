@@ -1,6 +1,6 @@
 # Jetfighter — Lang Systems
 
-**Flight lab v0.2.0 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
+**Flight lab v0.3.0 • pre-acceptance candidate.** [GitHub Pages candidate](https://langzonedev.github.io/Jetfighter/) (deployment status must be verified in Actions). Not yet part of the Lang Systems Arcade.
 
 A bright coastal free-flight sandbox with an original stylised F-35A-inspired mesh. Fly from the runway or start airborne; learn the handling before combat is considered. Arcade flight approximation, not a simulator or flight training aid.
 
@@ -28,3 +28,6 @@ Inverted pitch follows aircraft-stick convention on touch and keyboard. A closer
 
 ### v0.2.0 — aerobatic flight envelope
 Small stick deflections bank and pitch normally. Hold full sideways input with pitch neutral for a continuous axial roll; hold full pull or push with bank neutral for a continuous loop when speed and altitude allow. Combine bank and pull to tighten a coordinated turn without triggering an axial roll. Release to recover toward level. Zero thrust now decays toward zero airspeed, with sink and reduced authority; full thrust/afterburner rebuild energy. Climb and manoeuvre loads cost speed; gravity helps acceleration in a dive. These are intentionally arcade approximations. Start high and fast to explore aerobatics. Keyboard full deflection also triggers sustained manoeuvres. No additional HUD controls.
+
+### v0.3.0 — cinematic arcade flight
+Supersedes v0.2.0 manoeuvre entry restrictions: full single-axis deflection immediately starts a continuous roll or loop in the air, at any speed or altitude. Diagonal bank + pull gives a sharp turn. Partial input remains intuitive; release levels the aircraft. Full throttle gives immediate acceleration, punchier engine and exhaust, a wider chase lens and stronger motion cues; idle is noticeably slower/heavier without taking steering away. Terrain contact remains consequential. The model is intentionally cinematic, not a flight simulator. Actual trees are scenery, not individual colliders in this slice.

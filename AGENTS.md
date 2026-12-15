@@ -1,0 +1,2 @@
+# Jetfighter agent contract
+Follow [Core](https://github.com/langzonedev/LangSystems-Core-Development) as pinned in docs/CORE_BASELINE.md. Operator has approved a Pages flight-test candidate on main only; no arcade card, marketing or production promotion. No weapons or combat in this slice. Preserve invisible independent touch zones, physical-feeling movement, bright world, minimal HUD, no external runtime dependencies. Do not assert runtime/device results without evidence. See docs/AGENT_TEAM.md for combined role execution and independent review gate.

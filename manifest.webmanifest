@@ -1,0 +1,19 @@
+{
+  "name": "Jetfighter — Lang Systems",
+  "short_name": "Jetfighter",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#102a40",
+  "theme_color": "#102a40",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

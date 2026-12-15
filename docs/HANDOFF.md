@@ -33,3 +33,6 @@ Operator reported apparent diagonal roll during inverted pull and screen-aligned
 
 ## v0.4.2 terrain and impact
 Operator accepted v0.4.1 movement, reported trees visible through land and immediate crash menu. Opaque world uses shared GPU depth buffer, fixed triangulation and shared ground props; fallback uses depth order and heightfield line of sight. Crash state freezes flight, animates world-space particles for 3.2 seconds then opens menu. Stage browser test exercises true depth (order-independent overlapping surfaces), terrain fallback, intentional ground impact, visible debris and delayed retry. Flight model unchanged. Physical-device performance remains open; no Arcade integration.
+
+## v0.4.3 impact visual refinement
+v0.4.2 staging run 49649778614 passed all 13 Chromium scenarios. Screenshot inspection found the impact camera too close to the explosion; widened to an elevated three-quarter shot, strengthened smoke and added browser framing assertion. Retest before final handoff. Flight physics unchanged.

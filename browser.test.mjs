@@ -65,7 +65,7 @@ try{
  await start();const rendered=await read();assert.equal(rendered.world.renderer,'webgl-depth');
  await gesture(0,-65);await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]<-.72);await release();
  await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).mode==='impact');
- const impact=await read();assert.ok(impact.crashParticles>50);assert.ok(!(await page.locator('#overlay').isVisible()));
+ const impact=await read();assert.ok(impact.crashParticles>50);assert.ok(impact.impactView[2]>65&&Math.abs(impact.impactView[0]/impact.impactView[2])<.25&&Math.abs(impact.impactView[1]/impact.impactView[2])<.25,'impact must be framed in a wide shot');assert.ok(!(await page.locator('#overlay').isVisible()));
  await page.waitForTimeout(350);await page.screenshot({path:'flight-impact-fireball.png'});
  assert.equal((await read()).mode,'impact');
  await page.waitForTimeout(900);await page.screenshot({path:'flight-impact-smoke.png'});

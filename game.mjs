@@ -131,7 +131,7 @@ function beginCrash(){
  if(mode!=='play')return;
  mode='impact';resetInput();$('hud').hidden=true;$('overlay').hidden=true;
  crash=makeCrash(s,reduced);visual=s;
- crashView={x:cam.x,y:cam.y,z:cam.z,forward:[...cam.forward],right:[...cam.right],up:[...cam.up]};
+ crashView={heading:s.heading};
  if(!muted&&audio){
   try{
    const buf=audio.createBuffer(1,Math.floor(audio.sampleRate*.85),audio.sampleRate),v=buf.getChannelData(0);
@@ -145,20 +145,21 @@ function beginCrash(){
 const normalize=v=>{const d=Math.hypot(...v)||1;return v.map(x=>x/d);};
 const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 function updateCrashCamera(){
- const t=1-Math.exp(-crash.age*2.0),b=crashView;
- cam.x=b.x-b.forward[0]*t*22;cam.z=b.z-b.forward[2]*t*22;
- cam.y=Math.max(b.y+t*11,surface(cam.x,cam.z)+4);
- const target=[crash.x,crash.y+4+t*4,crash.z],dir=normalize(target.map((v,i)=>v-[cam.x,cam.y,cam.z][i]));
- // Blend smoothly from the live camera; retain its roll instead of snapping upright.
- cam.forward=normalize(b.forward.map((v,i)=>mix(v,dir[i],clamp(.08+t*.92,0,1))));
- const projection=b.right.reduce((n,x,i)=>n+x*cam.forward[i],0);
- cam.right=normalize(b.right.map((v,i)=>v-projection*cam.forward[i]));cam.up=normalize(cross3(cam.forward,cam.right));
+ // Cut to an impact-wide shot: the normal chase boom is too close when
+ // the jet strikes nose-down. Hold a stable, elevated three-quarter view.
+ const t=1-Math.exp(-crash.age*1.4),h=crashView.heading,back=76+t*24,side=32+t*10;
+ cam.x=crash.x-Math.sin(h)*back+Math.cos(h)*side;
+ cam.z=crash.z-Math.cos(h)*back-Math.sin(h)*side;
+ cam.y=Math.max(crash.y+32+t*9,surface(cam.x,cam.z)+12);
+ const target=[crash.x+Math.sin(h)*8,crash.y+9+t*5,crash.z+Math.cos(h)*8];
+ cam.forward=normalize(target.map((v,i)=>v-[cam.x,cam.y,cam.z][i]));
+ cam.right=normalize(cross3([0,1,0],cam.forward));cam.up=normalize(cross3(cam.forward,cam.right));
 }
 function drawCrash(){
  const t=crash.age,eye=[cam.x,cam.y,cam.z],origin=[crash.x,crash.y+2,crash.z];
  const p=cameraPoint(origin);
- if(p[2]>2&&terrainVisible(eye,origin)&&t<1.05){
-  const [x,y]=screen(p),r=clamp(F*(7+35*(1-Math.exp(-t*4)))/p[2],5,Math.max(W,H)*.55),fade=1-clamp((t-.35)/.70,0,1);
+ if(p[2]>2&&terrainVisible(eye,origin)&&t<1.45){
+  const [x,y]=screen(p),r=clamp(F*(7+35*(1-Math.exp(-t*4)))/p[2],5,Math.max(W,H)*.55),fade=1-clamp((t-.42)/1.03,0,1);
   const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,220,'+fade+')');g.addColorStop(.28,'rgba(255,223,115,'+fade+')');g.addColorStop(.58,'rgba(255,123,28,'+(fade*.95)+')');g.addColorStop(1,'rgba(186,42,8,0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill();
  }
@@ -178,14 +179,14 @@ function drawCrash(){
   }else{
    const g=ctx.createRadialGradient(0,0,0,0,0,r);
    if(p.kind==='fire'){g.addColorStop(0,'rgba(255,235,150,'+(life*.9)+')');g.addColorStop(.45,'rgba(250,100,24,'+(life*.82)+')');g.addColorStop(1,'rgba(170,45,10,0)');}
-   else{const alpha=Math.min(.43,life*.52)*clamp(p.age*2.5,0,1);g.addColorStop(0,'rgba(47,47,48,'+alpha+')');g.addColorStop(.55,'rgba(79,76,70,'+(alpha*.7)+')');g.addColorStop(1,'rgba(90,85,80,0)');}
+   else{const alpha=Math.min(.68,life*.85)*clamp(p.age*2.5,0,1);g.addColorStop(0,'rgba(47,47,48,'+alpha+')');g.addColorStop(.55,'rgba(79,76,70,'+(alpha*.7)+')');g.addColorStop(1,'rgba(90,85,80,0)');}
    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.fill();
   }
   ctx.restore();
  }
 }
 
-function render(){F=chaseFocal(W,H,visual.speed,reduced?0:visual.boost);sky();terrain();if(crash)drawCrash();else{jet();effects();}if(qaMode)canvas.dataset.flight=JSON.stringify({heading:visual.heading,bank:visual.bank,pitch:visual.pitch,rollRate:visual.rollRate,pitchRate:visual.pitchRate,turnRate:s.turnRate,camRight:cam.right,camForward:cam.forward,camLift:cam.lift,camSide:cam.side,camLead:cam.lead,camUp:cam.up,camRollLag:cam.rollLag,camPitchLag:cam.pitchLag,rollInput:controls.roll,pitchInput:controls.pitch,cloud:cloudEvidence,world:worldEvidence,mode,crashAge:crash?.age??null,crashParticles:crash?.items.filter(p=>p.age<p.life).length??0,axes:jetBasis,x:visual.x,y:visual.y,z:visual.z,speed:visual.speed,ground:visual.ground,boost:visual.boost});}
+function render(){F=crash?Math.min(W*.8,H*1.06):chaseFocal(W,H,visual.speed,reduced?0:visual.boost);sky();terrain();if(crash)drawCrash();else{jet();effects();}if(qaMode)canvas.dataset.flight=JSON.stringify({heading:visual.heading,bank:visual.bank,pitch:visual.pitch,rollRate:visual.rollRate,pitchRate:visual.pitchRate,turnRate:s.turnRate,camRight:cam.right,camForward:cam.forward,camLift:cam.lift,camSide:cam.side,camLead:cam.lead,camUp:cam.up,camRollLag:cam.rollLag,camPitchLag:cam.pitchLag,rollInput:controls.roll,pitchInput:controls.pitch,cloud:cloudEvidence,world:worldEvidence,mode,crashAge:crash?.age??null,impactView:crash?cameraPoint([crash.x,crash.y+2,crash.z]):null,crashParticles:crash?.items.filter(p=>p.age<p.life).length??0,axes:jetBasis,x:visual.x,y:visual.y,z:visual.z,speed:visual.speed,ground:visual.ground,boost:visual.boost});}
 function hud(){const alt=Math.max(0,s.y-Math.max(0,height(s.x,s.z))-2);$('speed').textContent=Math.round(s.speed*1.944);$('alt').textContent=Math.round(alt*3.281);$('heading').textContent=String(Math.round((s.heading*180/Math.PI+360)%360)%360).padStart(3,'0')+'°';$('power').textContent=Math.round(s.throttle*100)+'%';$('thrust').style.width=s.throttle*100+'%';$('state').textContent=s.ground?(s.speed>67?'PULL UP':'ON RUNWAY'):s.speed<76?'LOW SPEED':alt<45?'LOW ALTITUDE':s.throttle>.83?'AFTERBURNER':'';}
 function resetInput(){fingers.clear();keys.clear();controls.roll=0;controls.pitch=0;}
 function start(air){crash=null;crashView=null;s=spawn(air);previous={...s};visual=s;controls.throttle=s.throttle;resetInput();mode='play';$('overlay').hidden=true;$('hud').hidden=false;acc=0;camera(0,true);hud();}

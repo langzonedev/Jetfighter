@@ -1,4 +1,4 @@
-import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight} from './flight.mjs';
+import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight,gearGeometry} from './flight.mjs';
 import {TILE,surface,terrainVisible,createWorldRenderer,fallbackFaces} from './world.mjs';
 import {CRASH_DURATION,makeCrash,updateCrash} from './crash.mjs';
 const $=id=>document.getElementById(id), canvas=$('view'), ctx=canvas.getContext('2d',{alpha:false});
@@ -6,7 +6,7 @@ let W=0,H=0,D=1,F=1, s=spawn(true), cam={x:0,y:0,z:0,h:0,p:0,r:0}, mode='menu', 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tau=Math.PI*2;
 const qaMode=new URLSearchParams(location.search).has('qa');
-let previous={...s}, visual=s, jetBasis=aircraftBasis(s);
+let previous={...s}, visual=s, jetBasis=aircraftBasis(s),gearLift=0,gearEvidence=null;
 const clouds=cloudPuffs();
 let cloudEvidence=null,worldEvidence=null,crash=null,crashView=null;
 const depthWorld=createWorldRenderer();
@@ -103,15 +103,19 @@ for(const side of [-1,1]){
 }
 m('#183d50',[0,1.55,3.25],[-.75,.83,3.8],[-.82,1.02,.75],[0,1.43,.45],[.82,1.02,.75],[.75,.83,3.8]);
 m('#5c97a6',[0,1.55,3.25],[.75,.83,3.8],[.82,1.02,.75],[0,1.43,.45]);
-function jetPoint(v){const [x,y,z]=v,{right,up,forward}=jetBasis;return [visual.x+right[0]*x+up[0]*y+forward[0]*z,visual.y+right[1]*x+up[1]*y+forward[1]*z,visual.z+right[2]*x+up[2]*y+forward[2]*z];}
+function jetPoint(v){const [x,y,z]=v,{right,up,forward}=jetBasis;return [visual.x+right[0]*x+up[0]*y+forward[0]*z,visual.y+gearLift+right[1]*x+up[1]*y+forward[1]*z,visual.z+right[2]*x+up[2]*y+forward[2]*z];}
 function jet(){
- const f=mesh.map(o=>({c:o.c,p:o.p.map(jetPoint)}));f.sort((a,b)=>{const avg=q=>q.p.reduce((n,v)=>n+cameraPoint(v)[2],0)/q.p.length;return avg(b)-avg(a);});
- for(const q of f)face(q.p,q.c,'#627782');
+ const gear=gearGeometry(visual.gear??0);gearLift=0;
+ if(visual.ground){for(const w of gear.wheels)for(const local of w.points){const p=jetPoint(local);gearLift=Math.max(gearLift,surface(p[0],p[2])-p[1]+gearLift);}
+  gearLift=clamp(gearLift,0,.9);}
+ gearEvidence={extension:visual.gear??0,target:!!s.gearDown,wheels:gear.wheels.length,lift:gearLift,clearance:gear.wheels.map(w=>Math.min(...w.points.map(local=>{const p=jetPoint(local);return p[1]-surface(p[0],p[2]);})))};
+ const f=[...mesh,...gear.faces].map(o=>({c:o.c,p:o.p.map(jetPoint),gear:o.gear}));f.sort((a,b)=>{const avg=q=>q.p.reduce((n,v)=>n+cameraPoint(v)[2],0)/q.p.length;return avg(b)-avg(a);});
+ for(const q of f)face(q.p,q.c,q.gear?null:'#627782');
  const nozzle=[];for(let i=0;i<12;i++){const a=i*tau/12;nozzle.push(jetPoint([Math.cos(a)*.79,Math.sin(a)*.79,-4.35]));}
  face(nozzle,'#293d48','#b3c3c5');
  const glow=clamp(visual.throttle,0,1),after=visual.boost;
  if(glow>.1){const ring=[];for(let i=0;i<12;i++){const a=i*tau/12;ring.push(jetPoint([Math.cos(a)*.51,Math.sin(a)*.51,-4.42]));}face(ring,after>0?'#fff3bd':'#b5e2ef');if(after>0){const length=2.0+after*6.2+Math.sin(clock*42)*.5;face([jetPoint([-.52,0,-4.4]),jetPoint([0,.5,-4.4]),jetPoint([0,0,-4.4-length]),jetPoint([0,-.5,-4.4])],'#ffbb65');face([jetPoint([-.22,0,-4.5]),jetPoint([.22,0,-4.5]),jetPoint([0,0,-4.8-length*.8])],'#eaffff');}}
- if(visual.ground||visual.speed<105){for(const x of [-1.1,1.1]){line3(jetPoint([x,-.4,-1]),jetPoint([x,-1.6,-1]),'#283b46',3);line3(jetPoint([x,-1.6,-1.35]),jetPoint([x,-1.6,-.55]),'#222d35',5);}line3(jetPoint([0,-.2,4]),jetPoint([0,-1.6,4]),'#283b46',3);}
+
 }
 function effects(){
  if(reduced)return;
@@ -191,10 +195,10 @@ function drawCrash(){
  }
 }
 
-function render(){F=crash?Math.min(W*.8,H*1.06):chaseFocal(W,H,visual.speed,reduced?0:visual.boost);sky();terrain();if(crash)drawCrash();else{jet();effects();}if(qaMode)canvas.dataset.flight=JSON.stringify({heading:visual.heading,bank:visual.bank,pitch:visual.pitch,rollRate:visual.rollRate,pitchRate:visual.pitchRate,turnRate:s.turnRate,camRight:cam.right,camForward:cam.forward,camLift:cam.lift,camSide:cam.side,camLead:cam.lead,camUp:cam.up,camRollLag:cam.rollLag,camPitchLag:cam.pitchLag,rollInput:controls.roll,pitchInput:controls.pitch,cloud:cloudEvidence,world:worldEvidence,mode,crashAge:crash?.age??null,impactView:crash?cameraPoint([crash.x,crash.y+2,crash.z]):null,crashParticles:crash?.items.filter(p=>p.age<p.life).length??0,axes:jetBasis,x:visual.x,y:visual.y,z:visual.z,speed:visual.speed,ground:visual.ground,groundKind:s.groundKind,landings:s.landings,touchdown:s.touchdown,crashKind:s.crashKind,waterCrash:crash?.water??false,splashParticles:crash?.items.filter(p=>p.kind==='spray'&&p.age<p.life).length??0,skips:crash?.items.reduce((n,p)=>n+(p.skips??0),0)??0,boost:visual.boost});}
+function render(){F=crash?Math.min(W*.8,H*1.06):chaseFocal(W,H,visual.speed,reduced?0:visual.boost);sky();terrain();if(crash)drawCrash();else{jet();effects();}if(qaMode)canvas.dataset.flight=JSON.stringify({heading:visual.heading,bank:visual.bank,pitch:visual.pitch,rollRate:visual.rollRate,pitchRate:visual.pitchRate,turnRate:s.turnRate,camRight:cam.right,camForward:cam.forward,camLift:cam.lift,camSide:cam.side,camLead:cam.lead,camUp:cam.up,camRollLag:cam.rollLag,camPitchLag:cam.pitchLag,rollInput:controls.roll,pitchInput:controls.pitch,cloud:cloudEvidence,world:worldEvidence,mode,crashAge:crash?.age??null,impactView:crash?cameraPoint([crash.x,crash.y+2,crash.z]):null,crashParticles:crash?.items.filter(p=>p.age<p.life).length??0,axes:jetBasis,x:visual.x,y:visual.y,z:visual.z,speed:visual.speed,ground:visual.ground,gear:gearEvidence,agl:Math.max(0,visual.y-surface(visual.x,visual.z)-2),groundKind:s.groundKind,landings:s.landings,touchdown:s.touchdown,crashKind:s.crashKind,waterCrash:crash?.water??false,splashParticles:crash?.items.filter(p=>p.kind==='spray'&&p.age<p.life).length??0,skips:crash?.items.reduce((n,p)=>n+(p.skips??0),0)??0,boost:visual.boost});}
 function hud(){const alt=Math.max(0,s.y-surface(s.x,s.z)-2);$('speed').textContent=Math.round(s.speed*1.944);$('alt').textContent=Math.round(alt*3.281);$('heading').textContent=String(Math.round((s.heading*180/Math.PI+360)%360)%360).padStart(3,'0')+'°';$('power').textContent=Math.round(s.throttle*100)+'%';$('thrust').style.width=s.throttle*100+'%';$('state').textContent=s.ground?(s.landingTimer>.1?(s.touchdown==='rough'?'ROUGH LANDING':'TOUCHDOWN'):s.speed>(s.groundKind==='grass'?68:57)?'PULL UP':s.groundKind==='grass'?'ON GRASS':'ON RUNWAY'):s.speed<76?'LOW SPEED':alt<45?'LOW ALTITUDE':s.throttle>.83?'AFTERBURNER':'';}
 function resetInput(){fingers.clear();keys.clear();controls.roll=0;controls.pitch=0;}
-function start(air){crash=null;crashView=null;s=spawn(air);if(air&&qaMode&&['localhost','127.0.0.1'].includes(location.hostname)){const q=new URLSearchParams(location.search).get('approach');if(['runway','grass','water','rough'].includes(q)){s.x=q==='water'?7000:q==='grass'?100:q==='rough'?300:0;s.z=500;s.y=surface(s.x,s.z)+2.1;s.speed=q==='rough'?82:84;s.pitch=q==='rough'?-.19:.04;s.vy=q==='rough'?-14:-3;s.throttle=.12;}}previous={...s};visual=s;controls.throttle=s.throttle;resetInput();mode='play';$('overlay').hidden=true;$('hud').hidden=false;acc=0;camera(0,true);hud();}
+function start(air){crash=null;crashView=null;s=spawn(air);if(air&&qaMode&&['localhost','127.0.0.1'].includes(location.hostname)){const q=new URLSearchParams(location.search).get('approach');if(['runway','grass','water','rough','gear-approach'].includes(q)){s.x=q==='water'?7000:q==='grass'?100:q==='rough'?300:0;s.z=500;s.y=surface(s.x,s.z)+2.1;s.speed=q==='rough'?82:84;s.pitch=q==='rough'?-.19:.04;s.vy=q==='rough'?-14:-3;s.throttle=.12;if(q==='gear-approach'){s.y=surface(s.x,s.z)+62;s.speed=110;s.pitch=-.10;s.vy=-11;s.throttle=.38;}}}previous={...s};visual=s;controls.throttle=s.throttle;resetInput();mode='play';$('overlay').hidden=true;$('hud').hidden=false;acc=0;camera(0,true);hud();}
 function menu(kind){mode=kind;resetInput();$('overlay').hidden=false;$('hud').hidden=true;$('guide').hidden=kind==='crash';$('air').textContent=kind==='pause'?'RESUME FLIGHT  →':'FREE FLIGHT  ↗';$('ground').textContent=kind==='pause'?'RESTART RUNWAY  →':'RUNWAY START  →';$('message').textContent=kind==='crash'?(s.crashKind==='water'?'Water impact. Find dry land for your next approach.':'Flight ended. Try a gentler approach or head back into the sky.'):kind==='pause'?'Flight paused. Resume when ready.':'The sky is yours. Find your line, open the throttle and feel the flight.';if(kind==='crash')$('guide').hidden=false;}
 $('air').onclick=()=>{if(mode==='pause'){mode='play';$('overlay').hidden=true;$('hud').hidden=false;previous={...s};visual=s;acc=0;}else start(true);};$('ground').onclick=()=>start(false);$('pause').onclick=()=>menu('pause');
 function engine(){if(muted||mode!=='play'){if(soundGain&&audio)soundGain.gain.setTargetAtTime(0,audio.currentTime,.07);return;}if(!audio)return;const t=audio.currentTime;soundGain.gain.setTargetAtTime(.009+s.throttle*.07+s.boost*.09,t,.08);engineFilter.frequency.setTargetAtTime(65+s.speed*.9+s.throttle*310+s.boost*400,t,.08);engineTone.frequency.setTargetAtTime(24+s.throttle*55+s.boost*22,t,.08);}

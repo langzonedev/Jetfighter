@@ -16,3 +16,5 @@ v0.4.0: authoritative body basis, derived Euler readouts, orthonormal interpolat
 v0.4.1: camera lateral kick is driven by actual roll/yaw and intentional diagonal input, not Euler bank times pitch. Touch axis suppression filters minor cross-axis drift. Cloud puffs are fixed world-space tangent/vertical polygons, projected with terrain camera and drawn before terrain.
 
 v0.4.2: world.mjs renders opaque terrain and props with depth testing in a transparent WebGL layer composited into Canvas 2D. Fixed triangular heightfield, fallback depth order and line-of-sight subdivision. crash.mjs owns bounded particle simulation; impact state isolates inputs, retains camera and renders effect before delayed menu. Offline shell includes both modules.
+
+v0.5.1: gear state is independent of flight forces and collision classification. Fixed-step continuous gear travel, altitude hysteresis, gearGeometry local mesh integrated with jet face ordering, visual-only ground wheel clearance offset.

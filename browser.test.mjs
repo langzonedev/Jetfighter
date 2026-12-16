@@ -50,7 +50,7 @@ try{
  await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.axes.forward[0]>.17&&p.boost>.85&&Math.abs(p.camSide)>.20&&p.camLead>.15});await page.screenshot({path:'flight-boost-turn.png'});
  await touch('touchEnd',[]);await page.waitForTimeout(450);const before=await read();await page.waitForTimeout(650);const after=await read();assert.ok(dp(before.axes.forward,after.axes.forward)>.9998&&dp(before.axes.right,after.axes.right)>.9998);assert.ok(after.speed>before.speed-10&&await page.locator('#power').textContent()==='100%');reports.push('dual touch boost and hard turn, camera kick, release hold');
  await page.locator('#pause').click();assert.ok(await page.locator('#overlay').isVisible());await page.getByRole('button',{name:/RESUME FLIGHT/}).click();
- await page.goto('http://127.0.0.1:8080/?qa=1');await page.getByRole('button',{name:/RUNWAY START/}).click();await touch('touchStart',[{x:180,y:200,id:1},{x:700,y:250,id:2}]);await touch('touchMove',[{x:180,y:255,id:1},{x:700,y:20,id:2}]);await wait(()=>!JSON.parse(document.querySelector('#view').dataset.flight).ground);await release();reports.push('runway takeoff and pause/resume');
+ await page.goto('http://127.0.0.1:8080/?qa=1');await page.getByRole('button',{name:/RUNWAY START/}).click();await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).gear?.extension===1);const wheels=await read();assert.equal(wheels.gear.wheels,3);assert.ok(wheels.gear.clearance.every(v=>v>=-.02));await page.screenshot({path:'flight-gear-down.png'});await touch('touchStart',[{x:180,y:200,id:1},{x:700,y:250,id:2}]);await touch('touchMove',[{x:180,y:255,id:1},{x:700,y:20,id:2}]);await wait(()=>!JSON.parse(document.querySelector('#view').dataset.flight).ground);await release();await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.gear.extension>0&&p.gear.extension<.95});await page.screenshot({path:'flight-gear-retracting.png'});await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).gear.extension===0);assert.equal((await read()).gear.wheels,0);await page.screenshot({path:'flight-gear-up.png'});reports.push('runway takeoff, automatic gear retraction and pause/resume');
 
  // Exact GPU depth fixture: closer green terrain must hide farther brown
  // tree even when drawn first, then reverse submission order.
@@ -76,9 +76,10 @@ try{
 
 
  const approach=async type=>{await page.goto('http://127.0.0.1:8080/?qa=1&approach='+type);await page.getByRole('button',{name:/FREE FLIGHT/}).click();};
+ await approach('gear-approach');await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return !p.ground&&p.gear.extension>.15&&p.gear.extension<.95});await page.screenshot({path:'flight-gear-deploying.png'});await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return !p.ground&&p.gear.extension===1});reports.push('automatic gear deployment on approach');
  for(const type of ['runway','grass','rough']){
   await approach(type);await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.ground&&p.landings===1});
-  const landed=await read();assert.equal(landed.groundKind,type==='runway'?'runway':'grass');assert.equal(landed.touchdown,type==='rough'?'rough':'safe');assert.ok(!(await page.locator('#overlay').isVisible()));
+  const landed=await read();assert.equal(landed.gear.extension,1);assert.equal(landed.gear.wheels,3);assert.equal(landed.groundKind,type==='runway'?'runway':'grass');assert.equal(landed.touchdown,type==='rough'?'rough':'safe');assert.ok(!(await page.locator('#overlay').isVisible()));
   await page.screenshot({path:'flight-landing-'+type+'.png'});
   if(type!=='rough'){
    await touch('touchStart',[{x:700,y:100,id:2}]);await touch('touchMove',[{x:700,y:360,id:2}]);await touch('touchEnd',[]);

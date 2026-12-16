@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {spawn,step,height,groundInfo,landingContact,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
+import {spawn,step,height,groundInfo,landingContact,updateGear,gearGeometry,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
 const flat={roll:0,pitch:0,throttle:.65},dp=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
 const run=(s,c,t)=>{for(let i=0;i<Math.round(t*120);i++)step(s,c,1/120);return s;};
 const high=()=>Object.assign(spawn(true),{y:1600,speed:220});
@@ -97,3 +97,18 @@ const sea=Object.assign(spawn(true),{x:7000,z:500,y:2.1,speed:78,vy:-4,pitch:-.1
 const splash=makeCrash(sea);assert.ok(splash.water&&splash.items.some(p=>p.kind==='spray')&&splash.items.some(p=>p.kind==='fire'));
 for(let n=0;n<384;n++)updateCrash(splash,1/120);assert.ok(splash.items.some(p=>(p.skips??0)>0),'water debris skips');
 console.log('Runway and grass landing, rollout, taxi, re-launch and water impact passed');
+
+const gearState=spawn(false);assert.ok(gearState.gear===1&&gearState.gearDown);
+let geo=gearGeometry(1);assert.ok(geo.wheels.length===3&&geo.faces.length>60);
+for(const w of geo.wheels)assert.ok(Math.abs(Math.min(...w.points.map(p=>p[1]))+2)<1e-8&&w.center[1]<-1.5);
+assert.ok(gearGeometry(0).faces.length===0);
+gearState.ground=false;gearState.y=surface(0,0)+42;gearState.vy=12;gearState.throttle=1;
+let beforeGear=gearState.gear;for(let i=0;i<150;i++){updateGear(gearState,1/120);assert.ok(gearState.gear<=beforeGear&&beforeGear-gearState.gear<.009);beforeGear=gearState.gear;}
+assert.ok(gearState.gear===0&&!gearState.gearDown);
+gearState.y=surface(0,0)+65;gearState.vy=-9;gearState.throttle=.35;gearState.speed=110;
+for(let i=0;i<120;i++){updateGear(gearState,1/120);assert.ok(gearState.gear>=beforeGear&&gearState.gear-beforeGear<.011);beforeGear=gearState.gear;}
+assert.ok(gearState.gear===1&&gearState.gearDown);
+gearState.y=surface(0,0)+90;gearState.vy=0;updateGear(gearState,.02);assert.ok(gearState.gear===1&&gearState.gearDown);
+gearState.y=surface(0,0)+125;updateGear(gearState,.02);assert.ok(!gearState.gearDown&&gearState.gear<1);
+assert.ok(spawn(true).gear===0);
+console.log('Automatic landing gear, hysteresis, wheel clearance and travel animation passed');

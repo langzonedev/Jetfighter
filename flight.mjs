@@ -29,7 +29,7 @@ export function landingContact(s,g){
  if(g.slope>.39||a>.65||p<-.40||p>.48||sink>(strip?26:20)||s.speed>(strip?155:125))return 'impact';
  return sink>(strip?8:6)||a>.23||p<-.15||s.speed>(strip?115:90)||g.slope>.16?'rough':'safe';
 }
-export function spawn(air=false){return {x:0,y:air?430:5,z:air?850:-340,heading:0,pitch:0,bank:0,speed:air?155:0,throttle:air?.64:0,boost:0,vy:0,ground:!air,crash:false,landings:0,distance:0,rolling:false,looping:false,rollRate:0,pitchRate:0,turnRate:0,bankTurn:0,axes:null,groundKind:air?null:'runway',touchdown:null,landingTimer:0,crashKind:null};}
+export function spawn(air=false){return {x:0,y:air?430:5,z:air?850:-340,heading:0,pitch:0,bank:0,speed:air?155:0,throttle:air?.64:0,boost:0,vy:0,ground:!air,crash:false,landings:0,distance:0,rolling:false,looping:false,rollRate:0,pitchRate:0,turnRate:0,bankTurn:0,axes:null,groundKind:air?null:'runway',touchdown:null,landingTimer:0,crashKind:null,gear:air?0:1,gearDown:!air};}
 const angleDamp=(a,b,k,dt)=>wrap(a+wrap(b-a)*(1-Math.exp(-k*dt)));
 export function step(s,cmd,dt){
  if(s.crash)return;
@@ -98,8 +98,49 @@ export function step(s,cmd,dt){
   }else{s.crash=true;s.crashKind=result==='water'?'water':'land';}
  }
  if(s.y>3400){s.y=3400;s.vy=Math.min(0,s.vy);}
+ updateGear(s,dt);
 }
 
+// Automatic undercarriage is independent of flight forces and touchdown rules.
+// Hysteresis prevents cycling while flying close to the terrain.
+export function updateGear(s,dt){
+ const agl=Math.max(0,s.y-surface(s.x,s.z)-2),descending=s.vy<-2;
+ if(s.ground){s.gearDown=true;s.gear=1;return;}
+ if(s.gearDown){if(agl>105||(agl>32&&s.vy>5&&s.throttle>.55))s.gearDown=false;}
+ else if(agl<80&&(descending||s.speed<105)&&!(s.vy>5&&s.throttle>.55))s.gearDown=true;
+ const goal=s.gearDown?1:0,change=Math.max(0,dt)*(goal===1?1.25:.95);
+ s.gear=clamp((s.gear??0)+clamp(goal-(s.gear??0),-change,change),0,1);
+}
+// Three tricycle wheels, oleo struts, and moving bay doors, in aircraft-local
+// coordinates. Full extension puts tire bottoms at the nominal ground plane
+// (body centre is 2 m above terrain). At zero the entire assembly is hidden.
+export function gearGeometry(extension){
+ const e=clamp(extension,0,1),faces=[],wheels=[];
+ if(e<.015)return {faces,wheels};
+ const t=e*e*(3-2*e),add=(c,p)=>faces.push({c,p,gear:true});
+ const beam=(a,b,r,c)=>{
+  const d=unit(b.map((v,i)=>v-a[i])),u=unit(cross(d,Math.abs(d[0])>.9?[0,0,1]:[1,0,0])),v=cross(d,u);
+  const corners=p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>p.map((x,k)=>x+r*(i*u[k]+j*v[k])));
+  const A=corners(a),B=corners(b);for(let i=0;i<4;i++)add(c,[A[i],A[(i+1)%4],B[(i+1)%4],B[i]]);add(c,B);
+ };
+ for(const spec of [{x:-1.18,z:-1.8,r:.39,w:.24},{x:1.18,z:-1.8,r:.39,w:.24},{x:0,z:4.0,r:.31,w:.18}]){
+  const {x,z,r,w}=spec,sign=Math.sign(x),pivot=[x*.88,-.36,z];
+  const center=[mix(x*.65,x,t),mix(.16,-2+r,t),z+mix(sign?1.15:-1.0,0,t)];
+  if(e>.22){
+   const door=[pivot[0]+(sign||1)*.25,-.53,z+.1],edge=[door[0]+(sign||1)*.48*t,-.53-.48*t,z+.1];
+   add('#728690',[[door[0],door[1],z-.48],[door[0],door[1],z+.53],[edge[0],edge[1],z+.53],[edge[0],edge[1],z-.48]]);
+  }
+  const mid=pivot.map((v,i)=>mix(v,center[i],.57));
+  beam(pivot,mid,.105,'#56636b');beam(mid,center,.065,'#c1cbd0');
+  const ring=(xx,rr)=>Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return [xx,center[1]+Math.cos(a)*rr,center[2]+Math.sin(a)*rr]});
+  const left=ring(center[0]-w/2,r),right=ring(center[0]+w/2,r);
+  for(let i=0;i<12;i++)add(i%2?'#20262b':'#30383c',[left[i],left[(i+1)%12],right[(i+1)%12],right[i]]);
+  add('#22292d',left);add('#22292d',right);
+  add('#9ba7ad',ring(center[0]-w/2-.008,r*.47));add('#9ba7ad',ring(center[0]+w/2+.008,r*.47));
+  wheels.push({center,r,points:[...left,...right]});
+ }
+ return {faces,wheels};
+}
 // Flight-stick convention: pulling toward the pilot raises the nose.
 export function stickPitch(deltaY,scale){const v=deltaY/scale;return Math.sign(v)*clamp((Math.abs(v)-.06)/.94,0,1);}
 // Soft axis isolation: prevent small sideways thumb drift becoming a roll
@@ -180,7 +221,7 @@ export function cameraSpace(cam,v){
 }
 export function interpolateFlight(previous,current,t){
  const out={...current};
- for(const k of ['x','y','z','speed','boost','throttle','rollRate','pitchRate','turnRate','bankTurn'])out[k]=mix(previous[k],current[k],t);
+ for(const k of ['x','y','z','speed','boost','throttle','rollRate','pitchRate','turnRate','bankTurn','gear'])out[k]=mix(previous[k],current[k],t);
  for(const k of ['heading','pitch','bank'])out[k]=wrap(previous[k]+wrap(current[k]-previous[k])*t);
  if(current.axes){const a=aircraftBasis(previous),b=aircraftBasis(current),f=unit(combine(a.forward,b.forward,1-t,t)),r=unit(cross(combine(a.up,b.up,1-t,t),f));out.axes={forward:f,right:r,up:unit(cross(f,r))};syncAngles(out);}
  return out;

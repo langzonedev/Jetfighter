@@ -52,3 +52,6 @@ Elevated three-quarter impact camera, wider view and denser smoke make the crash
 
 ### v0.5.0 — dry-land touchdown and water impacts
 Preserves runway landing and adds survivable grass landings, rough touchdown deceleration, taxi off runway and re-launch. Land on suitable dry ground with a reasonable descent and attitude. Water contact always crashes with spray, brief flames and skipping debris. Individual scenery remains non-collidable.
+
+### v0.5.1 — animated tricycle undercarriage
+Three modeled wheels, struts and opening bay doors extend below the fuselage. Automatic retraction after gaining clearance on takeoff and extension on low approaches, with hysteresis to prevent flicker. Grounded visual pose compensates for wheel clearance. Flight forces and landing tolerances are unchanged.

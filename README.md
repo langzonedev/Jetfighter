@@ -70,3 +70,6 @@ Denser coordinate-fixed terrain detail and vegetation, speed-dependent field of 
 
 ### v0.5.6 — visual refinement
 Replaces conspicuous ground decals with low-contrast, continuous world-space terrain grain and water ripples, attenuated with distance. Keeps vegetation, speed-driven airflow, FOV and layered audio. Replaces hard-edged exhaust arrows with a shorter, smoothly tapered layered translucent plume. No flight or landing changes.
+
+### v0.6.0 — arcade weapons and scenery
+Tap the centre of the screen (or Space) for a missile; hold for the cannon. Unlimited ammunition, short arcade cadence, world-space missiles, soft exhaust/smoke, tracer bursts, muzzle flashes and ejected casings. Missiles and tracers interact with terrain, sharing the aircraft crash particle system with smaller impact variants. No targeting/mission/enemy system yet. Close trees gain faceted trunks and layered foliage while distant trees use cheaper geometry. Existing controls, landing and update lifecycle retained.

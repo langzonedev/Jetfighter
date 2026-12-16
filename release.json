@@ -1,14 +1,15 @@
 {
-  "version": "0.5.6",
-  "release": "4abd868534b7e343",
+  "version": "0.6.0",
+  "release": "def4281be6f15050",
   "assets": {
-    "index.html": "fb40cbe6cab5fe9f",
+    "index.html": "8f39afc84bc0daab",
     "style.css": "f32aedb0deac3dc2",
-    "game.mjs": "b822df4c3e17cc4e",
+    "game.mjs": "f5538b80d45bd9cb",
     "flight.mjs": "9ae28e623d45006e",
-    "world.mjs": "5c834590d1e2711e",
-    "crash.mjs": "1679640d5d9b0f6a",
-    "manifest.webmanifest": "493af8c91b0f9976",
+    "world.mjs": "de6f21d8e889b913",
+    "crash.mjs": "100bb833b0208cc2",
+    "combat.mjs": "a9e47994385955b6",
+    "manifest.webmanifest": "f272aa90104519e3",
     "icon.svg": "8aec9a31a52d58b8"
   }
 }

@@ -59,3 +59,6 @@ Operator reports 800 kt feels slow and Bluetooth audio absent. Preserve physical
 
 ## v0.5.6
 Operator screenshot: exhaust shock shapes look cartoonish and scattered ground polygons look spotted. Remove individual decals; use continuous low-amplitude world-coordinate shader grain with distance fade, flat Canvas fallback. Render shorter tapered exhaust with soft gradient layers, no discrete diamonds. Retain speed, denser trees, controls and audio. Stamp release and push main. Subjective art and device performance remain operator checks.
+
+## v0.6.0 weapons and tree pass
+Operator requests minimal HUD, tap missile/hold cannon, unlimited ammo, quality effects and close trees. Centre 39–61% fire zone and Space; left/right control gestures unchanged outside centre. Single tap/hold state, cancel/pause cleanup, capped arrays, fictional arcade projectile speeds, terrain-only impacts; no enemy AI, mission or realistic targeting. Shared crash/impact particles with independent scale and lifetime; missile smoke, soft motor plume, tracers, shells, sound effects via limiter. Tree LOD uses fixed world positions and depth-tested layered conifers. Offline manifest includes combat.mjs. Direct main and browser tests. Visual/audio device acceptance open.

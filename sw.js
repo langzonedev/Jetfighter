@@ -1,6 +1,6 @@
-const RELEASE='4abd868534b7e343',CACHE='jetfighter-release-'+RELEASE;
+const RELEASE='def4281be6f15050',CACHE='jetfighter-release-'+RELEASE;
 const SCOPE=new URL(self.registration.scope);
-const ASSETS=['index.html','style.css','game.mjs','flight.mjs','world.mjs','crash.mjs','manifest.webmanifest','icon.svg'];
+const ASSETS=['index.html','style.css','game.mjs','flight.mjs','world.mjs','crash.mjs','combat.mjs','manifest.webmanifest','icon.svg'];
 const url=p=>new URL(p+'?r='+RELEASE,SCOPE).href;
 function fingerprint(s){
  let h=14695981039346656037n;

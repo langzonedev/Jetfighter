@@ -1,4 +1,4 @@
-import {clamp,height,TILE,surface} from './flight.mjs?r=4abd868534b7e343';
+import {clamp,height,TILE,surface} from './flight.mjs?r=def4281be6f15050';
 export {TILE,surface};
 // Exact line-of-sight through the piecewise planar grid: evaluate all x/z
 // grid crossings and cell diagonals; between crossings height is linear.
@@ -93,4 +93,29 @@ export function fallbackFaces(faces,cam,view){
   }
  }
  return out.sort((a,b)=>b.depth-a.depth);
+}
+
+export function treeGeometry(x,h,z,size,seed=0,detail=0){
+ const faces=[],height=size*2.8,r=size*.78,rotation=seed*6.283185307;
+ const add=(pts,color)=>faces.push({pts,color,prop:true});
+ const tint=['#355f4d','#42745a','#4a8060','#568969','#3c6e54','#608e6a'];
+ const point=(radius,y,i,n,phase=0)=>{const a=rotation+phase+i*Math.PI*2/n;return [x+Math.cos(a)*radius,y,z+Math.sin(a)*radius];};
+ const top=[x,h+height,z],trunk=size*.115;
+ if(detail===0){
+  for(const phase of [0,Math.PI/2]){
+   const a=point(trunk,h,0,2,phase),b=point(trunk,h,1,2,phase),c=[b[0],h+height*.29,b[2]],d=[a[0],h+height*.29,a[2]];
+   add([a,b,c,d],'#685c48');add([point(r,h+height*.23,0,2,phase),point(r,h+height*.23,1,2,phase),top],phase?'#568969':'#42745a');
+  }return faces;
+ }
+ const n=detail===2?6:4;
+ for(let i=0;i<n;i++){const j=(i+1)%n;add([point(trunk,h,i,n),point(trunk,h,j,n),point(trunk*.72,h+height*.38,j,n),point(trunk*.72,h+height*.38,i,n)],i%2?'#75624b':'#594e40');}
+ const tiers=detail===2?[[.24,1,.72],[.43,.79,.88],[.64,.53,1]]:[[.24,1,.81],[.52,.67,1]];
+ for(let k=0;k<tiers.length;k++){
+  const [base,radius,tip]=tiers[k],apex=[x,h+height*tip,z],phase=k*.17;
+  for(let i=0;i<n;i++){
+   const j=(i+1)%n,a=point(r*radius*(.90+.1*Math.sin(i*2.4+seed)),h+height*base,i,n,phase),b=point(r*radius*(.90+.1*Math.sin(j*2.4+seed)),h+height*base,j,n,phase);
+   add([a,b,apex],tint[(i+k)%tint.length]);
+   if(detail===2)add([a,b,[x,h+height*(base+.045),z]],'#365e49');
+  }
+ }return faces;
 }

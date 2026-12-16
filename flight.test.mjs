@@ -156,3 +156,25 @@ console.log('Bounded speed cues, stationary world detail and layered engine mix 
 
 for(const boost of [0,.2,.5,1]){const plume=exhaustProfile(boost,.4);assert.ok(plume.rings.length===11&&plume.length<=6.8+1e-9&&plume.rings[0].radius===.51&&plume.rings.at(-1).radius===0);for(let i=1;i<plume.rings.length;i++)assert.ok(plume.rings[i].z<=plume.rings[i-1].z&&plume.rings[i].radius<=plume.rings[i-1].radius+1e-9);}
 console.log('Continuous tapered exhaust profile passed');
+
+import {createCombat,firePress,fireRelease,fireCancel,stepCombat,combatEvidence} from './combat.mjs';
+import {treeGeometry} from './world.mjs';
+import {makeImpact} from './crash.mjs';
+const weaponFlight=Object.assign(spawn(true),{x:0,y:250,z:800,pitch:-.45,speed:160}),combatTest=createCombat();
+assert.ok(firePress(combatTest,1));assert.ok(!firePress(combatTest,2));stepCombat(combatTest,weaponFlight,.05);
+assert.ok(fireRelease(combatTest,1,weaponFlight));assert.ok(combatEvidence(combatTest).shots===1);
+for(let i=0;i<180;i++)stepCombat(combatTest,weaponFlight,1/120);
+assert.ok(combatTest.impacts>0&&combatTest.bursts.some(b=>b.kind==='missile'));
+assert.ok(firePress(combatTest,2));for(let i=0;i<120;i++)stepCombat(combatTest,weaponFlight,1/120);
+assert.ok(combatTest.roundsFired>=6&&combatTest.shells.length>0&&combatTest.shots===1);
+assert.ok(!fireRelease(combatTest,2,weaponFlight));const fired=combatTest.roundsFired;
+for(let i=0;i<60;i++)stepCombat(combatTest,weaponFlight,1/120);assert.ok(combatTest.roundsFired===fired);
+firePress(combatTest,3);fireCancel(combatTest,3);assert.ok(!fireRelease(combatTest,3,weaponFlight)&&combatTest.shots===1);
+firePress(combatTest,4);assert.ok(!fireRelease(combatTest,4,spawn(false))&&combatTest.shots===1);
+const longFire=createCombat();firePress(longFire,'hold');for(let i=0;i<3600;i++)stepCombat(longFire,weaponFlight,1/120,true);
+assert.ok(longFire.roundsFired>100&&longFire.rounds.length<=60&&longFire.shells.length<=14&&longFire.bursts.length<=10&&longFire.sounds.length<=12);
+const blast=makeImpact([0,5,500],[0,0,1],'missile');assert.ok(blast.scale<1&&blast.items.some(p=>p.kind==='fire')&&blast.items.some(p=>p.kind==='smoke'));
+const hitWater=makeImpact([7000,.18,500],[0,0,1],'missile');assert.ok(hitWater.water&&hitWater.items.some(p=>p.kind==='spray'));
+for(const lod of [0,1,2]){const tree=treeGeometry(20,5,40,10,.3,lod);assert.ok(tree.length>2&&tree.every(f=>f.pts.every(v=>v.every(Number.isFinite))));assert.ok(Math.abs(Math.max(...tree.flatMap(f=>f.pts.map(v=>v[1])))-33)<1e-9);assert.ok(tree.some(f=>f.pts.some(v=>v[1]===5)));}
+assert.ok(treeGeometry(20,5,40,10,.3,2).length>treeGeometry(20,5,40,10,.3,0).length);
+console.log('Arcade tap/hold controls, projectile effects, bounded unlimited fire and tree LOD passed');

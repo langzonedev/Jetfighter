@@ -103,6 +103,19 @@ try{
  await page.screenshot({path:'flight-high-speed.png'});
  await page.locator('#sound').click();await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).audio.level<.025);
  reports.push('speed-driven peripheral motion, stronger afterburner, audio activation and mute');
+ await start();await touch('touchStart',[{x:450,y:210,id:3}]);await touch('touchEnd',[]);
+ await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.combat.shots===1&&p.combat.missiles===1});
+ await page.waitForTimeout(160);await page.screenshot({path:'flight-missile-launch.png'});
+ assert.equal((await read()).combat.roundsFired,0);
+ await touch('touchStart',[{x:450,y:210,id:3}]);await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.combat.held&&p.combat.roundsFired>=4&&p.combat.shells>0});
+ await page.screenshot({path:'flight-cannon.png'});await touch('touchEnd',[]);
+ const count=(await read()).combat.roundsFired;await page.waitForTimeout(300);const ended=await read();assert.ok(ended.combat.roundsFired<=count+1&&ended.combat.shots===1);
+ await touch('touchStart',[{x:450,y:210,id:3}]);await touch('touchCancel',[]);await page.waitForTimeout(100);assert.equal((await read()).combat.shots,1);
+ reports.push('tap missile, hold cannon, shell ejection, release and cancellation');
+ await start();await gesture(0,-48);await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]<-.28);await release();
+ await touch('touchStart',[{x:450,y:210,id:3}]);await touch('touchEnd',[]);
+ await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.combat.impacts>0&&p.combat.bursts>0});
+ await page.screenshot({path:'flight-missile-impact.png'});reports.push('missile terrain impact and shared explosion');
  await start();const pacing=await page.evaluate(()=>new Promise(resolve=>{const gaps=[];let last=performance.now();function frame(t){gaps.push(t-last);last=t;if(gaps.length>=120){gaps.shift();gaps.sort((a,b)=>a-b);resolve({medianMs:gaps[Math.floor(gaps.length*.5)],p95Ms:gaps[Math.floor(gaps.length*.95)],samples:gaps.length});}else requestAnimationFrame(frame);}requestAnimationFrame(frame);}));
  console.log('Emulated browser frame pacing: '+JSON.stringify(pacing));await page.screenshot({path:'flight-cruise.png'});
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});await wait(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await page.getByRole('button',{name:/FREE FLIGHT/}).click();assert.ok(await page.locator('#hud').isVisible());reports.push('offline reopen');await context.close();
@@ -114,5 +127,6 @@ try{
  const visibleTires=await portrait.locator('#view').evaluate(c=>{const p=JSON.parse(c.dataset.flight),ctx=c.getContext('2d'),scale=c.width/innerWidth;return p.gear.mainWheels.map(w=>{const left=Math.max(0,Math.ceil(w.left*scale)),right=Math.min(c.width,Math.floor(w.right*scale)),top=Math.max(0,Math.ceil(Math.max(w.top,p.gear.bodyBottom+2)*scale)),bottom=Math.min(c.height,Math.floor(w.bottom*scale));if(right<=left||bottom<=top)return {dark:0,margin:w.bottom-p.gear.bodyBottom};const a=ctx.getImageData(left,top,right-left,bottom-top).data;let dark=0;for(let i=0;i<a.length;i+=4)if(a[i]<75&&a[i+1]<85&&a[i+2]<90)dark++;return {dark,margin:w.bottom-p.gear.bodyBottom};});});
  console.log('Portrait actual tire visibility: '+JSON.stringify(visibleTires));assert.ok(visibleTires.every(x=>x.dark>12&&x.margin>7),'both tires visibly rendered beneath chassis');await portrait.screenshot({path:'flight-gear-portrait-grass.png'});await portrait.close();reports.push('portrait grass landing: both tire silhouettes visible beneath fuselage');
  const desk=await browser.newPage({viewport:{width:1280,height:720}});desk.on('pageerror',e=>errors.push(e.message));await desk.goto('http://127.0.0.1:8080/?qa=1');await desk.getByRole('button',{name:/FREE FLIGHT/}).click();await desk.keyboard.down('s');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]>.2);await desk.keyboard.up('s');await desk.keyboard.down('w');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]<-.1);await desk.keyboard.up('w');reports.push('keyboard pitch directions');
+ await desk.reload();await desk.getByRole('button',{name:/FREE FLIGHT/}).click();await desk.keyboard.press('Space');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).combat.shots===1);await desk.keyboard.down('Space');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).combat.roundsFired>=3);await desk.keyboard.up('Space');reports.push('keyboard tap and hold fire');
  assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:'Chromium',passed:reports,uncaughtErrors:errors.length}));
 }finally{await browser.close();}

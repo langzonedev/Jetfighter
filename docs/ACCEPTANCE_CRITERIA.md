@@ -26,3 +26,5 @@
 - v0.5.4: visible symmetric tail movement on pull/push, differential wing trailing edges on roll, paired rudders on turning, approach droop, smooth neutral, rigid hinge geometry and no changes to flight/landing behaviour.
 
 - v0.5.5: actual flight path unchanged; more near-world optical flow, bounded FOV and peripheral streaks at speed; gear-down framing preserved; reduced-motion suppresses speed effects; audio responds to speed/power, mute and resume; physical Bluetooth acceptance remains open.
+
+- v0.6.0: tap produces one missile, hold produces only cannon fire, no shot on cancellation or pause; unlimited ammo and capped effect lifetime; visible missile trail, muzzle flash, casings, impact fire/smoke and distinct water splash; existing flight/landing/PWA regressions retained; close trees have trunks and layered foliage.

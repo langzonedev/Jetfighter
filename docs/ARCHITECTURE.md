@@ -24,3 +24,5 @@ v0.5.4: six independent aircraft-local surface actuator values integrated with f
 v0.5.5: speedPresentation/engineMix/speedDetail are visual/audio-only functions. World detail shares terrain depth, airflow is distance-driven, FOV is gear-aware. Web Audio uses layered filtered noise plus tone through master compressor, OS default media route and explicit gesture resume.
 
 v0.5.6: opaque terrain vertices carry world-coordinate material data for continuous depth-faded shader grain. Props and runway use untextured material. Exhaust profile is a tapered aircraft-local envelope projected to a continuous gradient silhouette; purely visual.
+
+v0.6.0: combat.mjs contains bounded arcade effects and projectile lifecycle, independent of flight dynamics. Fixed-step gesture classification, shared crash particle generation, terrain impacts. Game renders world-space effect layers and synthesizes brief audio via existing limiter. World treeGeometry provides deterministic LOD meshes.

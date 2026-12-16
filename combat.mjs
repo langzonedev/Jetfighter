@@ -1,5 +1,5 @@
-import {clamp,aircraftBasis,surface} from './flight.mjs?r=621ecf6487c716d8';
-import {makeImpact,updateCrash} from './crash.mjs?r=621ecf6487c716d8';
+import {clamp,aircraftBasis,surface} from './flight.mjs?r=f08b889091f5f104';
+import {makeImpact,updateCrash} from './crash.mjs?r=f08b889091f5f104';
 export const FIRE_HOLD=.25;
 export function createCombat(){return {trigger:null,missileCooldown:0,gunCooldown:0,missiles:[],rounds:[],shells:[],smoke:[],flashes:[],bursts:[],sounds:[],shots:0,roundsFired:0,impacts:0,side:1};}
 const point=(s,v)=>{const b=aircraftBasis(s);return [s.x,s.y,s.z].map((x,i)=>x+b.right[i]*v[0]+b.up[i]*v[1]+b.forward[i]*v[2]);};

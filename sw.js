@@ -1,4 +1,4 @@
-const RELEASE='621ecf6487c716d8',CACHE='jetfighter-release-'+RELEASE;
+const RELEASE='f08b889091f5f104',CACHE='jetfighter-release-'+RELEASE;
 const SCOPE=new URL(self.registration.scope);
 const ASSETS=['index.html','style.css','game.mjs','flight.mjs','world.mjs','crash.mjs','combat.mjs','manifest.webmanifest','icon.svg'];
 const url=p=>new URL(p+'?r='+RELEASE,SCOPE).href;

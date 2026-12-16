@@ -1,7 +1,7 @@
-import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight,gearGeometry,GEAR_STANCE,controlGeometry,SURFACE_KEYS,speedPresentation,engineMix,exhaustProfile} from './flight.mjs?r=621ecf6487c716d8';
-import {TILE,surface,terrainVisible,createWorldRenderer,fallbackFaces,treeGeometry} from './world.mjs?r=621ecf6487c716d8';
-import {CRASH_DURATION,makeCrash,updateCrash} from './crash.mjs?r=621ecf6487c716d8';
-import {createCombat,firePress,fireRelease,fireCancel,stepCombat,combatEvidence} from './combat.mjs?r=621ecf6487c716d8';
+import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight,gearGeometry,GEAR_STANCE,controlGeometry,SURFACE_KEYS,speedPresentation,engineMix,exhaustProfile} from './flight.mjs?r=f08b889091f5f104';
+import {TILE,surface,terrainVisible,createWorldRenderer,fallbackFaces,treeGeometry} from './world.mjs?r=f08b889091f5f104';
+import {CRASH_DURATION,makeCrash,updateCrash} from './crash.mjs?r=f08b889091f5f104';
+import {createCombat,firePress,fireRelease,fireCancel,stepCombat,combatEvidence} from './combat.mjs?r=f08b889091f5f104';
 const $=id=>document.getElementById(id), canvas=$('view'), ctx=canvas.getContext('2d',{alpha:false});
 let W=0,H=0,D=1,F=1, s=spawn(true), cam={x:0,y:0,z:0,h:0,p:0,r:0}, mode='menu', last=0,acc=0, clock=0, renderMs=0, quality=1, controls={roll:0,pitch:0,throttle:.64}, fingers=new Map(), keys=new Set(), muted=true, audio=null, soundGain=null, engineFilter=null, engineTone=null, audioMix=null, audioStarting=false,audioWanted=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -321,9 +321,22 @@ function drainWeaponAudio(){
 function render(){F=crash?Math.min(W*.8,H*1.06):chaseFocal(W,H,reduced?155:visual.speed,reduced?0:visual.boost,visual.gear);sky();terrain();drawCombat();if(crash)drawExplosion(crash);else{jet();drawWeaponFlashes();effects();}if(qaMode)canvas.dataset.flight=JSON.stringify({heading:visual.heading,bank:visual.bank,pitch:visual.pitch,rollRate:visual.rollRate,pitchRate:visual.pitchRate,turnRate:s.turnRate,camRight:cam.right,camForward:cam.forward,camLift:cam.lift,camSide:cam.side,camLead:cam.lead,camUp:cam.up,camRollLag:cam.rollLag,camPitchLag:cam.pitchLag,rollInput:controls.roll,pitchInput:controls.pitch,cloud:cloudEvidence,world:worldEvidence,trees:treeEvidence,combat:combatEvidence(combat),mode,crashAge:crash?.age??null,impactView:crash?cameraPoint([crash.x,crash.y+2,crash.z]):null,crashParticles:crash?.items.filter(p=>p.age<p.life).length??0,axes:jetBasis,x:visual.x,y:visual.y,z:visual.z,speed:visual.speed,ground:visual.ground,gear:gearEvidence,surfaces:surfaceEvidence,speedFX:speedEvidence,exhaust:exhaustEvidence,audio:{state:audio?.state??'off',wanted:audioWanted,muted,level:audioMix?.master?.gain.value??0,mix:audioMix?.values??null},agl:Math.max(0,visual.y-surface(visual.x,visual.z)-2),groundKind:s.groundKind,landings:s.landings,touchdown:s.touchdown,crashKind:s.crashKind,waterCrash:crash?.water??false,splashParticles:crash?.items.filter(p=>p.kind==='spray'&&p.age<p.life).length??0,skips:crash?.items.reduce((n,p)=>n+(p.skips??0),0)??0,boost:visual.boost});}
 function hud(){const alt=Math.max(0,s.y-surface(s.x,s.z)-2);$('speed').textContent=Math.round(s.speed*1.944);$('alt').textContent=Math.round(alt*3.281);$('heading').textContent=String(Math.round((s.heading*180/Math.PI+360)%360)%360).padStart(3,'0')+'°';$('power').textContent=Math.round(s.throttle*100)+'%';$('thrust').style.width=s.throttle*100+'%';$('state').textContent=s.ground?(s.landingTimer>.1?(s.touchdown==='rough'?'ROUGH LANDING':'TOUCHDOWN'):s.speed>(s.groundKind==='grass'?68:57)?'PULL UP':s.groundKind==='grass'?'ON GRASS':'ON RUNWAY'):s.speed<76?'LOW SPEED':alt<45?'LOW ALTITUDE':s.throttle>.83?'AFTERBURNER':'';}
 function resetInput(){fireCancel(combat);fingers.clear();keys.clear();controls.roll=0;controls.pitch=0;}
-function start(air){crash=null;crashView=null;combat=createCombat();s=spawn(air);if(air&&qaMode&&['localhost','127.0.0.1'].includes(location.hostname)){const q=new URLSearchParams(location.search).get('approach');if(['runway','grass','water','rough','gear-approach'].includes(q)){s.x=q==='water'?7000:q==='grass'?100:q==='rough'?300:0;s.z=500;s.y=surface(s.x,s.z)+2.1;s.speed=q==='rough'?82:84;s.pitch=q==='rough'?-.19:.04;s.vy=q==='rough'?-14:-3;s.throttle=.12;if(q==='gear-approach'){s.y=surface(s.x,s.z)+62;s.speed=110;s.pitch=-.10;s.vy=-11;s.throttle=.38;}}}previous={...s};visual=s;controls.throttle=s.throttle;resetInput();mode='play';$('overlay').hidden=true;$('hud').hidden=false;acc=0;camera(0,true);hud();}
-function menu(kind){mode=kind;resetInput();$('overlay').hidden=false;$('hud').hidden=true;$('guide').hidden=kind==='crash';$('air').textContent=kind==='pause'?'RESUME FLIGHT  →':'FREE FLIGHT  ↗';$('ground').textContent=kind==='pause'?'RESTART RUNWAY  →':'RUNWAY START  →';$('message').textContent=kind==='crash'?(s.crashKind==='water'?'Water impact. Find dry land for your next approach.':'Flight ended. Try a gentler approach or head back into the sky.'):kind==='pause'?'Flight paused. Resume when ready.':'The sky is yours. Find your line, open the throttle and feel the flight.';if(kind==='crash')$('guide').hidden=false;applyPendingUpdate();}
-$('air').onclick=()=>{if(mode==='pause'){mode='play';$('overlay').hidden=true;$('hud').hidden=false;previous={...s};visual=s;acc=0;}else start(true);};$('ground').onclick=()=>start(false);$('pause').onclick=()=>menu('pause');
+function start(air){crash=null;crashView=null;combat=createCombat();s=spawn(air);if(air&&qaMode&&['localhost','127.0.0.1'].includes(location.hostname)){const q=new URLSearchParams(location.search).get('approach');if(['runway','grass','water','rough','gear-approach'].includes(q)){s.x=q==='water'?7000:q==='grass'?100:q==='rough'?300:0;s.z=500;s.y=surface(s.x,s.z)+2.1;s.speed=q==='rough'?82:84;s.pitch=q==='rough'?-.19:.04;s.vy=q==='rough'?-14:-3;s.throttle=.12;if(q==='gear-approach'){s.y=surface(s.x,s.z)+62;s.speed=110;s.pitch=-.10;s.vy=-11;s.throttle=.38;}}}previous={...s};visual=s;controls.throttle=s.throttle;resetInput();mode='play';$('overlay').hidden=true;$('hud').hidden=false;acc=0;canvas.focus({preventScroll:true});camera(0,true);hud();}
+function menu(kind){
+ mode=kind;
+ resetInput();
+ $('overlay').hidden=false;
+ $('overlay').scrollTop=0;
+ $('hud').hidden=true;
+ $('air').textContent=kind==='pause'?'RESUME FLIGHT  →':'FREE FLIGHT  ↗';
+ $('ground').textContent=kind==='pause'?'RESTART RUNWAY  →':'RUNWAY START  →';
+ $('message').textContent=kind==='pause'?'Flight paused. Resume when ready.'
+  :s.crashKind==='water'?'Water impact. Find dry land for your next approach.'
+  :'Flight ended. Try a gentler approach or head back into the sky.';
+ if(document.hasFocus())$('air').focus({preventScroll:true});
+ applyPendingUpdate();
+}
+$('air').onclick=()=>{if(mode==='pause'){mode='play';$('overlay').hidden=true;$('hud').hidden=false;previous={...s};visual=s;acc=0;canvas.focus({preventScroll:true});}else start(true);};$('ground').onclick=()=>start(false);$('pause').onclick=()=>menu('pause');
 // Layered jet audio: turbine roar, exhaust rumble and speed-driven wind.
  // Use the system's default media route. Never bind a device/sink ID, which
  // can break Bluetooth switching. Browser gesture activation remains required.
@@ -385,7 +398,30 @@ canvas.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f
 function release(e){const f=fingers.get(e.pointerId);if(f?.role==='stick'){controls.roll=0;controls.pitch=0;}else if(f?.role==='fire'){if(e.type==='pointerup'&&mode==='play')fireRelease(combat,e.pointerId,s,reduced);else fireCancel(combat,e.pointerId);}fingers.delete(e.pointerId);}
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,release);
 const used=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','ControlLeft','ControlRight','Escape','KeyP','KeyR','Space']);
-addEventListener('keydown',e=>{if(!used.has(e.code))return;e.preventDefault();if(e.code==='Space'){if(!e.repeat&&mode==='play')firePress(combat,'keyboard');return;}if(!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){if(mode==='play')menu('pause');else if(mode==='pause')$('air').click();return;}if(!e.repeat&&e.code==='KeyR'&&mode!=='menu'&&mode!=='impact'){start(!s.ground);return;}keys.add(e.code);});addEventListener('keyup',e=>{if(e.code==='Space'){if(mode==='play')fireRelease(combat,'keyboard',s,reduced);else fireCancel(combat,'keyboard');}keys.delete(e.code);});addEventListener('blur',()=>{if(mode==='play')menu('pause');});document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')menu('pause');});
+addEventListener('keydown',e=>{
+ const {code}=e;
+ if(!used.has(code)||e.metaKey||e.altKey||(e.ctrlKey&&!code.startsWith('Control')))return;
+ if((code==='Escape'||code==='KeyP')&&(mode==='play'||mode==='pause')){
+  e.preventDefault();
+  if(!e.repeat){
+   if(mode==='play')menu('pause');
+   else $('air').click();
+  }
+  return;
+ }
+ if(code==='KeyR'&&['play','pause','crash'].includes(mode)){
+  e.preventDefault();
+  if(!e.repeat)start(!s.ground);
+  return;
+ }
+ if(mode!=='play'||(code==='Space'&&e.target instanceof HTMLButtonElement))return;
+ e.preventDefault();
+ if(code==='Space'){
+  if(!e.repeat)firePress(combat,'keyboard');
+  return;
+ }
+ keys.add(code);
+});addEventListener('keyup',e=>{if(e.code==='Space'){if(mode==='play')fireRelease(combat,'keyboard',s,reduced);else fireCancel(combat,'keyboard');}keys.delete(e.code);});addEventListener('blur',()=>{if(mode==='play')menu('pause');});document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')menu('pause');});
 function input(dt){const has=(...k)=>k.some(x=>keys.has(x));const r=Number(has('ArrowRight','KeyD'))-Number(has('ArrowLeft','KeyA')),p=Number(has('ArrowDown','KeyS'))-Number(has('ArrowUp','KeyW'));controls.throttle=clamp(controls.throttle+(Number(has('ShiftLeft','ShiftRight'))-Number(has('ControlLeft','ControlRight')))*dt*.55,0,1);return {roll:r||controls.roll,pitch:p||controls.pitch,throttle:controls.throttle};}
 camera(0,true);
 function frame(now){const dt=Math.min(.08,(now-last)/1000||0);last=now;clock+=dt;if(mode==='play'){acc+=dt;const cmd=input(dt);while(acc>=1/120){previous={...s};step(s,cmd,1/120);stepCombat(combat,s,1/120,reduced);acc-=1/120;}visual=interpolateFlight(previous,s,acc*120);camera(dt);hud();if(s.crash)beginCrash();}else if(mode==='impact'){stepCombat(combat,s,dt,reduced);if(updateCrash(crash,dt)){menu('crash');}else updateCrashCamera();}else if(mode==='menu'){camera(dt);}engine();drainWeaponAudio();const start=performance.now();render();renderMs=damp(renderMs,performance.now()-start,2,dt);if(renderMs>22)quality=0;else if(renderMs<9)quality=1;requestAnimationFrame(frame);}
@@ -393,7 +429,7 @@ requestAnimationFrame(frame);
 // Fresh navigation comes from the network. Existing tabs check for updates
 // on launch, foregrounding and periodically; never interrupt an active flight.
 const loadedRelease=document.querySelector('meta[name="jetfighter-release"]').content;
-let pendingRelease=null,updateBusy=false,swRegistration=null,lastUpdateCheck=0;
+let pendingRelease=null,updateBusy=false,updateQueued=false,swRegistration=null,lastUpdateCheck=0;
 function applyPendingUpdate(){
  if(!pendingRelease||!['menu','crash'].includes(mode)||pendingRelease===loadedRelease)return;
  const next=pendingRelease;pendingRelease=null;
@@ -406,7 +442,11 @@ async function workerRelease(){
  return new Promise(resolve=>{const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();resolve(null);},1500);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data?.release??null);};try{controller.postMessage({type:'GET_RELEASE'},[channel.port2]);}catch{clearTimeout(timer);channel.port1.close();resolve(null);}});
 }
 async function checkForUpdate(force=false){
- if(!swRegistration||updateBusy||!navigator.onLine||(!force&&Date.now()-lastUpdateCheck<15000))return;
+ if(!swRegistration||!navigator.onLine||(!force&&Date.now()-lastUpdateCheck<15000))return;
+ if(updateBusy){
+  updateQueued ||= force;
+  return;
+ }
  lastUpdateCheck=Date.now();updateBusy=true;
  try{
   const manifest=await fetch('./release.json',{cache:'no-store'}).then(r=>r.ok?r.json():null);
@@ -416,7 +456,13 @@ async function checkForUpdate(force=false){
    const active=await workerRelease();
    if(active===manifest.release){pendingRelease=active;document.documentElement.dataset.updateReady=active;applyPendingUpdate();}
   }else{pendingRelease=null;delete document.documentElement.dataset.updateReady;try{sessionStorage.removeItem('jetfighter-update-'+loadedRelease);}catch{}}
- }catch{}finally{updateBusy=false;}
+ }catch{}finally{
+  updateBusy=false;
+  if(updateQueued){
+   updateQueued=false;
+   void checkForUpdate(true);
+  }
+ }
 }
 if('serviceWorker'in navigator&&location.protocol!=='file:'){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{setTimeout(()=>checkForUpdate(true),250);});

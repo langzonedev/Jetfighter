@@ -128,5 +128,26 @@ try{
  console.log('Portrait actual tire visibility: '+JSON.stringify(visibleTires));assert.ok(visibleTires.every(x=>x.dark>12&&x.margin>7),'both tires visibly rendered beneath chassis');await portrait.screenshot({path:'flight-gear-portrait-grass.png'});await portrait.close();reports.push('portrait grass landing: both tire silhouettes visible beneath fuselage');
  const desk=await browser.newPage({viewport:{width:1280,height:720}});desk.on('pageerror',e=>errors.push(e.message));await desk.goto('http://127.0.0.1:8080/?qa=1');await desk.getByRole('button',{name:/FREE FLIGHT/}).click();await desk.keyboard.down('s');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]>.2);await desk.keyboard.up('s');await desk.keyboard.down('w');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]<-.1);await desk.keyboard.up('w');reports.push('keyboard pitch directions');
  await desk.reload();await desk.getByRole('button',{name:/FREE FLIGHT/}).click();await desk.keyboard.press('Space');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).combat.shots===1);await desk.keyboard.down('Space');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).combat.roundsFired>=3);await desk.keyboard.up('Space');reports.push('keyboard tap and hold fire');
+ const menuPage=await browser.newPage({viewport:{width:568,height:280},hasTouch:true,isMobile:true});
+ menuPage.on('pageerror',e=>errors.push(e.message));
+ await menuPage.goto('http://127.0.0.1:8080/?qa=1');
+ const arcadeLink=menuPage.getByRole('link',{name:'Back to Lang Systems Arcade'});
+ assert.equal(await arcadeLink.getAttribute('href'),'https://arcade.langsystems.com.au/#games');
+ await arcadeLink.scrollIntoViewIfNeeded();
+ assert.ok(await arcadeLink.isVisible());
+ const launch=menuPage.getByRole('button',{name:/FREE FLIGHT/});
+ await launch.press('Space');
+ await menuPage.locator('#hud').waitFor();
+ await menuPage.keyboard.press('Escape');
+ const resume=menuPage.getByRole('button',{name:/RESUME FLIGHT/});
+ assert.ok(await resume.evaluate(el=>document.activeElement===el));
+ await menuPage.keyboard.press('Space');
+ await menuPage.locator('#hud').waitFor();
+ assert.ok(await menuPage.locator('#view').evaluate(el=>document.activeElement===el));
+ const sound=menuPage.getByRole('button',{name:'Toggle engine audio'});
+ await sound.press('Space');
+ await menuPage.waitForFunction(()=>document.querySelector('#sound').getAttribute('aria-pressed')==='true');
+ reports.push('responsive menu, Arcade return link, keyboard launch, pause, resume and sound button');
+ await menuPage.close();
  assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:'Chromium',passed:reports,uncaughtErrors:errors.length}));
 }finally{await browser.close();}

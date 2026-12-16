@@ -22,3 +22,5 @@ v0.5.1: gear state is independent of flight forces and collision classification.
 v0.5.4: six independent aircraft-local surface actuator values integrated with fixed timestep and render interpolation; controlGeometry uses exact fixed hinge endpoints and Rodrigues rotation. Visual-only, no aerodynamic feedback. Gear-linked approach droop, neutral damping, and linked twin rudders.
 
 v0.5.5: speedPresentation/engineMix/speedDetail are visual/audio-only functions. World detail shares terrain depth, airflow is distance-driven, FOV is gear-aware. Web Audio uses layered filtered noise plus tone through master compressor, OS default media route and explicit gesture resume.
+
+v0.5.6: opaque terrain vertices carry world-coordinate material data for continuous depth-faded shader grain. Props and runway use untextured material. Exhaust profile is a tapered aircraft-local envelope projected to a continuous gradient silhouette; purely visual.

@@ -1,6 +1,6 @@
-import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight,gearGeometry,GEAR_STANCE,controlGeometry,SURFACE_KEYS,speedPresentation,engineMix,speedDetail} from './flight.mjs?r=f929b5e56327c2cf';
-import {TILE,surface,terrainVisible,createWorldRenderer,fallbackFaces} from './world.mjs?r=f929b5e56327c2cf';
-import {CRASH_DURATION,makeCrash,updateCrash} from './crash.mjs?r=f929b5e56327c2cf';
+import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight,gearGeometry,GEAR_STANCE,controlGeometry,SURFACE_KEYS,speedPresentation,engineMix,exhaustProfile} from './flight.mjs?r=4abd868534b7e343';
+import {TILE,surface,terrainVisible,createWorldRenderer,fallbackFaces} from './world.mjs?r=4abd868534b7e343';
+import {CRASH_DURATION,makeCrash,updateCrash} from './crash.mjs?r=4abd868534b7e343';
 const $=id=>document.getElementById(id), canvas=$('view'), ctx=canvas.getContext('2d',{alpha:false});
 let W=0,H=0,D=1,F=1, s=spawn(true), cam={x:0,y:0,z:0,h:0,p:0,r:0}, mode='menu', last=0,acc=0, clock=0, renderMs=0, quality=1, controls={roll:0,pitch:0,throttle:.64}, fingers=new Map(), keys=new Set(), muted=true, audio=null, soundGain=null, engineFilter=null, engineTone=null, audioMix=null, audioStarting=false,audioWanted=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,7 +8,7 @@ const tau=Math.PI*2;
 const qaMode=new URLSearchParams(location.search).has('qa');
 let previous={...s}, visual=s, jetBasis=aircraftBasis(s),gearLift=0,gearEvidence=null,surfaceEvidence=null;
 const clouds=cloudPuffs();
-let cloudEvidence=null,worldEvidence=null,crash=null,crashView=null,speedEvidence=null;
+let cloudEvidence=null,worldEvidence=null,crash=null,crashView=null,speedEvidence=null,exhaustEvidence=null;
 const depthWorld=createWorldRenderer();
 function resize(){W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,1.65);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);}
 addEventListener('resize',resize);resize();
@@ -41,19 +41,19 @@ function sky(){
 }
 function terrain(){
  const tile=TILE,range=quality===1?22:16,cx=Math.floor(cam.x/tile),cz=Math.floor(cam.z/tile),faces=[];
- const add=(pts,color,prop=false)=>faces.push({pts,color,prop});
+ const add=(pts,color,prop=false,material=0)=>faces.push({pts,color,prop,material});
  const hcache=new Map(),h=(ix,iz)=>{const k=ix+','+iz;if(!hcache.has(k))hcache.set(k,Math.max(0,height(ix*tile,iz*tile)));return hcache.get(k);};
  for(let iz=-range;iz<=range;iz++)for(let ix=-range;ix<=range;ix++){
   const gx=cx+ix,gz=cz+iz,x=gx*tile,z=gz*tile;
   const pts=[[x,h(gx,gz),z],[x+tile,h(gx+1,gz),z],[x+tile,h(gx+1,gz+1),z+tile],[x,h(gx,gz+1),z+tile]];
   const view=pts.map(cameraPoint);
   if(view.every(p=>p[2]<2)||view.every(p=>p[0]<-p[2]*W/F*.55-5)||view.every(p=>p[0]>p[2]*W/F*.55+5)||view.every(p=>p[1]<-p[2]*H/F*.65-5)||view.every(p=>p[1]>p[2]*H/F*.65+5))continue;
-  const mean=pts.reduce((n,p)=>n+p[1],0)/4,noise=rnd(gx,gz),depth=view.reduce((n,p)=>n+p[2],0)/4,fog=clamp(depth/6800,0,.86);
+  const mean=pts.reduce((n,p)=>n+p[1],0)/4,noise=.5+(rnd(gx,gz)-.5)*.32,depth=view.reduce((n,p)=>n+p[2],0)/4,fog=clamp(depth/6800,0,.86);
   let col;if(mean<.6)col=[34+noise*9,129+noise*13,163+noise*12];else if(mean<15)col=[198,191,139];else if(mean<115)col=[95+noise*24,154+noise*18,108+noise*10];else col=[113+noise*25,151+noise*12,118+noise*16];
   for(const tri of [[pts[0],pts[1],pts[2]],[pts[0],pts[2],pts[3]]]){
    const slope=(tri[1][1]-tri[0][1]+tri[2][1]-tri[0][1])*.035;
    const color='rgb('+col.map((v,i)=>Math.round(mix(v+slope,[167,204,205][i],fog))).join(',')+')';
-   add(tri,color);
+   add(tri,color,false,mean<.6?2:1);
   }
  }
  const rect=(x1,z1,x2,z2,y,c)=>{for(let z=z1;z<z2;z+=tile){const zz=Math.min(z+tile,z2);add([[x1,y,z],[x2,y,z],[x2,y,zz],[x1,y,zz]],c,true);}};
@@ -63,20 +63,8 @@ function terrain(){
  for(const z of [-455,1900])for(let x=-28;x<=28;x+=8)rect(x,z,x+3,z+36,3.27,'#f6f2df');
  rect(38,25,142,47,3.21,'#6e7c7d');rect(95,-90,170,180,3.21,'#777f79');
  for(let i=0;i<3;i++){const x=107,z=-72+i*76;box(x,3,z,43,13,43,['#879d9c','#b6c5bb','#657e85'],add);}
- // Fine near-ground optical flow: world-fixed grass tufts, rock flecks
- // and whitecaps. No collision objects or change to the underlying heightfield.
- const detailCell=62,dx=Math.floor(cam.x/detailCell),dz=Math.floor(cam.z/detailCell),detailRange=quality===1?15:10;
- let detailCount=0;
- for(let j=-detailRange;j<=detailRange;j++)for(let i=-detailRange;i<=detailRange;i++){
-  const d=speedDetail(dx+i,dz+j),{x,z,size,length,shade}=d;
-  if(Math.abs(x)<52&&z>-540&&z<2040||x>36&&x<180&&z>-100&&z<190)continue;
-  const h=surface(x,z),v=cameraPoint([x,h,z]);
-  if(v[2]<9||v[2]>1250||Math.abs(v[0])>v[2]*W/F*.57+size*2||Math.abs(v[1])>v[2]*H/F*.65+size*2)continue;
-  const water=h<.6,fade=clamp(v[2]/1250,0,1),color=water?[mix(118,71,fade),mix(182,149,fade),mix(194,174,fade)]:[mix(shade>.5?82:110,106,fade),mix(shade>.5?135:158,151,fade),mix(shade>.5?91:112,106,fade)];
-  const q=(x,z)=>[x,surface(x,z)+.24,z];
-  const pts=water?[q(x-size*1.6,z),q(x+size*1.6,z+.8),q(x+size,z+1.4),q(x-size,z+.7)]:[q(x-size,z),q(x+size*.5,z-length*.45),q(x+size,z+length*.5),q(x-size*.55,z+length*.65)];
-  add(pts,'rgb('+color.map(Math.round).join(',')+')',true);detailCount++;
- }
+ // Terrain grain is a continuous world-space material, not scattered decals.
+ const detailCount=faces.filter(f=>f.material>0).length;
  const cell=245,tx=Math.floor(cam.x/cell),tz=Math.floor(cam.z/cell);
  for(let j=-11;j<=11;j++)for(let i=-11;i<=11;i++){
   const gx=tx+i,gz=tz+j,x=(gx+rnd(gx,gz))*cell,z=(gz+rnd(gz,gx))*cell,h=surface(x,z);
@@ -136,8 +124,39 @@ function jet(){
  const nozzle=[];for(let i=0;i<12;i++){const a=i*tau/12;nozzle.push(jetPoint([Math.cos(a)*.79,Math.sin(a)*.79,-4.35]));}
  face(nozzle,'#293d48','#b3c3c5');
  const glow=clamp(visual.throttle,0,1),after=visual.boost;
- if(glow>.1){const ring=[];for(let i=0;i<12;i++){const a=i*tau/12;ring.push(jetPoint([Math.cos(a)*.51,Math.sin(a)*.51,-4.42]));}face(ring,after>0?'#fff3bd':'#b5e2ef');if(after>0){const length=2.4+after*9.0+Math.sin(clock*42)*.65;face([jetPoint([-.52,0,-4.4]),jetPoint([0,.5,-4.4]),jetPoint([0,0,-4.4-length]),jetPoint([0,-.5,-4.4])],'#ffbb65');face([jetPoint([-.22,0,-4.5]),jetPoint([.22,0,-4.5]),jetPoint([0,0,-4.8-length*.8])],'#eaffff');for(let k=1;k<=3;k++){const z=-4.5-k*length*.22,w=.40*(1-k*.16);face([jetPoint([-w,0,z]),jetPoint([0,w*.55,z-.38]),jetPoint([w,0,z]),jetPoint([0,-w*.55,z-.38])],k%2?'#ffe8a7':'#ffcc7f');}}}
+ if(glow>.1){const ring=[];for(let i=0;i<24;i++){const a=i*tau/24;ring.push(jetPoint([Math.cos(a)*.51,Math.sin(a)*.51,-4.42]));}face(ring,after>.03?'#ffe8bc':'#b5e2ef');}
+ drawExhaust(after);
 
+}
+// Project the continuous 3D plume envelope. Fill the entire silhouette
+// with soft, axial gradients rather than opaque disconnected arrow shapes.
+function drawExhaust(boost){
+ const profile=exhaustProfile(boost,clock*26);exhaustEvidence={length:profile.length,layers:0,style:'continuous'};
+ if(boost<.035)return;
+ const base=cameraPoint(jetPoint([0,0,-4.44])),tip=cameraPoint(jetPoint([0,0,-4.42-profile.length]));
+ if(base[2]<2||tip[2]<2)return;
+ const [bx,by]=screen(base),[tx,ty]=screen(tip),dist=Math.hypot(tx-bx,ty-by);
+ const hull=points=>{
+  const sorted=points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const half=list=>{const out=[];for(const p of list){while(out.length>1&&turn(out.at(-2),out.at(-1),p)<=0)out.pop();out.push(p);}return out.slice(0,-1);};
+  return [...half(sorted),...half([...sorted].reverse())];
+ };
+ const layer=(width,reach,stops)=>{
+  const points=[];
+  for(const ring of profile.rings)for(let j=0;j<12;j++){
+   const a=j*tau/12,r=ring.radius*width,p=cameraPoint(jetPoint([Math.cos(a)*r,Math.sin(a)*r,-4.42-profile.length*ring.t*reach]));
+   if(p[2]>2)points.push(screen(p));
+  }
+  if(points.length<3)return;const outline=hull(points);if(outline.length<3)return;
+  const end=cameraPoint(jetPoint([0,0,-4.42-profile.length*reach]));if(end[2]<2)return;const [ex,ey]=screen(end);
+  const g=Math.hypot(ex-bx,ey-by)>2?ctx.createLinearGradient(bx,by,ex,ey):ctx.createRadialGradient(bx,by,0,bx,by,Math.max(3,F*.65/base[2]));
+  for(const [pos,col] of stops)g.addColorStop(pos,col);
+  ctx.fillStyle=g;ctx.beginPath();outline.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();exhaustEvidence.layers++;
+ };
+ layer(1.38,1,[[0,'rgba(255,156,65,.27)'],[.36,'rgba(255,117,43,.19)'],[1,'rgba(255,95,32,0)']]);
+ layer(.94,.97,[[0,'rgba(255,226,173,.96)'],[.27,'rgba(255,180,100,.80)'],[.65,'rgba(232,130,72,.39)'],[1,'rgba(232,130,72,0)']]);
+ layer(.53,.76,[[0,'rgba(229,245,255,.96)'],[.36,'rgba(206,222,255,.79)'],[.72,'rgba(255,226,188,.29)'],[1,'rgba(255,226,188,0)']]);
 }
 function effects(){
  const cue=speedPresentation(visual),boost=cue.boost,intensity=cue.flow;
@@ -238,7 +257,7 @@ function drawCrash(){
  }
 }
 
-function render(){F=crash?Math.min(W*.8,H*1.06):chaseFocal(W,H,reduced?155:visual.speed,reduced?0:visual.boost,visual.gear);sky();terrain();if(crash)drawCrash();else{jet();effects();}if(qaMode)canvas.dataset.flight=JSON.stringify({heading:visual.heading,bank:visual.bank,pitch:visual.pitch,rollRate:visual.rollRate,pitchRate:visual.pitchRate,turnRate:s.turnRate,camRight:cam.right,camForward:cam.forward,camLift:cam.lift,camSide:cam.side,camLead:cam.lead,camUp:cam.up,camRollLag:cam.rollLag,camPitchLag:cam.pitchLag,rollInput:controls.roll,pitchInput:controls.pitch,cloud:cloudEvidence,world:worldEvidence,mode,crashAge:crash?.age??null,impactView:crash?cameraPoint([crash.x,crash.y+2,crash.z]):null,crashParticles:crash?.items.filter(p=>p.age<p.life).length??0,axes:jetBasis,x:visual.x,y:visual.y,z:visual.z,speed:visual.speed,ground:visual.ground,gear:gearEvidence,surfaces:surfaceEvidence,speedFX:speedEvidence,audio:{state:audio?.state??'off',wanted:audioWanted,muted,level:audioMix?.master?.gain.value??0,mix:audioMix?.values??null},agl:Math.max(0,visual.y-surface(visual.x,visual.z)-2),groundKind:s.groundKind,landings:s.landings,touchdown:s.touchdown,crashKind:s.crashKind,waterCrash:crash?.water??false,splashParticles:crash?.items.filter(p=>p.kind==='spray'&&p.age<p.life).length??0,skips:crash?.items.reduce((n,p)=>n+(p.skips??0),0)??0,boost:visual.boost});}
+function render(){F=crash?Math.min(W*.8,H*1.06):chaseFocal(W,H,reduced?155:visual.speed,reduced?0:visual.boost,visual.gear);sky();terrain();if(crash)drawCrash();else{jet();effects();}if(qaMode)canvas.dataset.flight=JSON.stringify({heading:visual.heading,bank:visual.bank,pitch:visual.pitch,rollRate:visual.rollRate,pitchRate:visual.pitchRate,turnRate:s.turnRate,camRight:cam.right,camForward:cam.forward,camLift:cam.lift,camSide:cam.side,camLead:cam.lead,camUp:cam.up,camRollLag:cam.rollLag,camPitchLag:cam.pitchLag,rollInput:controls.roll,pitchInput:controls.pitch,cloud:cloudEvidence,world:worldEvidence,mode,crashAge:crash?.age??null,impactView:crash?cameraPoint([crash.x,crash.y+2,crash.z]):null,crashParticles:crash?.items.filter(p=>p.age<p.life).length??0,axes:jetBasis,x:visual.x,y:visual.y,z:visual.z,speed:visual.speed,ground:visual.ground,gear:gearEvidence,surfaces:surfaceEvidence,speedFX:speedEvidence,exhaust:exhaustEvidence,audio:{state:audio?.state??'off',wanted:audioWanted,muted,level:audioMix?.master?.gain.value??0,mix:audioMix?.values??null},agl:Math.max(0,visual.y-surface(visual.x,visual.z)-2),groundKind:s.groundKind,landings:s.landings,touchdown:s.touchdown,crashKind:s.crashKind,waterCrash:crash?.water??false,splashParticles:crash?.items.filter(p=>p.kind==='spray'&&p.age<p.life).length??0,skips:crash?.items.reduce((n,p)=>n+(p.skips??0),0)??0,boost:visual.boost});}
 function hud(){const alt=Math.max(0,s.y-surface(s.x,s.z)-2);$('speed').textContent=Math.round(s.speed*1.944);$('alt').textContent=Math.round(alt*3.281);$('heading').textContent=String(Math.round((s.heading*180/Math.PI+360)%360)%360).padStart(3,'0')+'°';$('power').textContent=Math.round(s.throttle*100)+'%';$('thrust').style.width=s.throttle*100+'%';$('state').textContent=s.ground?(s.landingTimer>.1?(s.touchdown==='rough'?'ROUGH LANDING':'TOUCHDOWN'):s.speed>(s.groundKind==='grass'?68:57)?'PULL UP':s.groundKind==='grass'?'ON GRASS':'ON RUNWAY'):s.speed<76?'LOW SPEED':alt<45?'LOW ALTITUDE':s.throttle>.83?'AFTERBURNER':'';}
 function resetInput(){fingers.clear();keys.clear();controls.roll=0;controls.pitch=0;}
 function start(air){crash=null;crashView=null;s=spawn(air);if(air&&qaMode&&['localhost','127.0.0.1'].includes(location.hostname)){const q=new URLSearchParams(location.search).get('approach');if(['runway','grass','water','rough','gear-approach'].includes(q)){s.x=q==='water'?7000:q==='grass'?100:q==='rough'?300:0;s.z=500;s.y=surface(s.x,s.z)+2.1;s.speed=q==='rough'?82:84;s.pitch=q==='rough'?-.19:.04;s.vy=q==='rough'?-14:-3;s.throttle=.12;if(q==='gear-approach'){s.y=surface(s.x,s.z)+62;s.speed=110;s.pitch=-.10;s.vy=-11;s.throttle=.38;}}}previous={...s};visual=s;controls.throttle=s.throttle;resetInput();mode='play';$('overlay').hidden=true;$('hud').hidden=false;acc=0;camera(0,true);hud();}

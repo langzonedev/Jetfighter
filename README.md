@@ -67,3 +67,6 @@ Aircraft-local hinged wing flaperons, horizontal tail stabilators and twin verti
 
 ### v0.5.5 — speed and sound
 Denser coordinate-fixed terrain detail and vegetation, speed-dependent field of view, distance-driven peripheral airflow streaks, afterburner plume and wingtip vapour increase optical flow without modifying flight forces, speed or controls. Layered Web Audio turbine, exhaust and wind with compression, system-default media route, explicit gesture activation and remembered sound preference. Physical Bluetooth output and perceived speed require device acceptance.
+
+### v0.5.6 — visual refinement
+Replaces conspicuous ground decals with low-contrast, continuous world-space terrain grain and water ripples, attenuated with distance. Keeps vegetation, speed-driven airflow, FOV and layered audio. Replaces hard-edged exhaust arrows with a shorter, smoothly tapered layered translucent plume. No flight or landing changes.

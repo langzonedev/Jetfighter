@@ -56,3 +56,6 @@ Operator likes existing art and flight mechanics; requested responsive control s
 
 ## v0.5.5 speed perception and audio
 Operator reports 800 kt feels slow and Bluetooth audio absent. Preserve physical movement, camera attitude, gear and landing logic. Add coordinate-fixed near-world detail and stable vegetation, bounded gear-aware FOV, distance-driven peripheral airflow, longer afterburner plume, turbine/exhaust/wind layers with limiter. System-default output only; resume on gesture, truthful button state and saved opt-in. Browser verifies audio context/mute and speed response, but physical Bluetooth routing and subjective sound remain unverified. Direct main, stamped release.
+
+## v0.5.6
+Operator screenshot: exhaust shock shapes look cartoonish and scattered ground polygons look spotted. Remove individual decals; use continuous low-amplitude world-coordinate shader grain with distance fade, flat Canvas fallback. Render shorter tapered exhaust with soft gradient layers, no discrete diamonds. Retain speed, denser trees, controls and audio. Stamp release and push main. Subjective art and device performance remain operator checks.

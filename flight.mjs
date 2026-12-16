@@ -299,7 +299,13 @@ export function engineMix(s){
   coreHz:135+power*730+boost*590,windHz:420+speed*2150,rumbleHz:46+power*47+boost*30,toneHz:54+power*83+boost*32,
   tone:.018+power*.025+boost*.015,master:.82};
 }
-// Dense, repeatable ground marks are tied to coordinates, never clock time.
+// Continuous, tapered exhaust radius in local metres; no separate diamonds.
+export function exhaustProfile(boost,phase=0){
+ const power=clamp(boost,0,1),length=power*(4.6+power*2.2),rings=[];
+ for(let i=0;i<=10;i++){const t=i/10;const radius=.51*Math.pow(1-t,.72)*(1+.11*Math.sin(t*Math.PI*3+phase)*Math.sin(t*Math.PI));rings.push({t,z:-4.42-length*t,radius});}
+ return {length,rings};
+}
+// Legacy deterministic detail coordinates retained for test compatibility.
 export function speedDetail(gx,gz){
  const rnd=(x,z)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);};
  const cell=62,x=(gx+.15+rnd(gx,gz)*.7)*cell,z=(gz+.15+rnd(gz,gx+4)*.7)*cell;

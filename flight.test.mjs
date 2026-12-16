@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {speedPresentation,engineMix,speedDetail,chaseFocal,SURFACE_KEYS,updateControlSurfaces,controlGeometry,hingePoint,spawn,step,height,groundInfo,landingContact,updateGear,gearGeometry,GEAR_STANCE,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
+import {exhaustProfile,speedPresentation,engineMix,speedDetail,chaseFocal,SURFACE_KEYS,updateControlSurfaces,controlGeometry,hingePoint,spawn,step,height,groundInfo,landingContact,updateGear,gearGeometry,GEAR_STANCE,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
 const flat={roll:0,pitch:0,throttle:.65},dp=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
 const run=(s,c,t)=>{for(let i=0;i<Math.round(t*120);i++)step(s,c,1/120);return s;};
 const high=()=>Object.assign(spawn(true),{y:1600,speed:220});
@@ -153,3 +153,6 @@ for(const key of ['core','wind','rumble','coreHz','windHz','rumbleHz','toneHz'])
 assert.ok(maxMix.core+maxMix.wind+maxMix.rumble+maxMix.tone<1);
 for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){const d=speedDetail(x,z);assert.ok(d.x>x*62&&d.x<(x+1)*62&&d.z>z*62&&d.z<(z+1)*62&&JSON.stringify(d)===JSON.stringify(speedDetail(x,z)));}
 console.log('Bounded speed cues, stationary world detail and layered engine mix passed');
+
+for(const boost of [0,.2,.5,1]){const plume=exhaustProfile(boost,.4);assert.ok(plume.rings.length===11&&plume.length<=6.8+1e-9&&plume.rings[0].radius===.51&&plume.rings.at(-1).radius===0);for(let i=1;i<plume.rings.length;i++)assert.ok(plume.rings[i].z<=plume.rings[i-1].z&&plume.rings[i].radius<=plume.rings[i-1].radius+1e-9);}
+console.log('Continuous tapered exhaust profile passed');

@@ -6,15 +6,17 @@ A bright coastal free-flight sandbox with an original stylised F-35A-inspired me
 
 | Action | Touch / mouse | Keyboard |
 |---|---|---|
-| Bank / coordinated turn | Drag the left side horizontally | A/D or arrows |
+| Bank / coordinated turn | Drag the left side horizontally | A/D or arrows for roll, Z/C for gentler turns |
 | Pitch | Pull down on the left side to climb, push up to descend | S / down arrow climbs; W / up arrow dives |
-| Throttle | Slide the right side up/down; setting persists | Shift/Ctrl |
+| Throttle | Slide the right side up/down; setting persists | E / Shift to add thrust, Q / Ctrl to reduce it |
 | Hold attitude | Release left gesture; counter-steer to level | Release steering; counter-steer to level |
 | Fire | Tap the centre for a missile or hold for the cannon | Tap / hold Space |
 | Pause | Pause control | Esc / P |
-| Restart | Menu | R |
+| Restart | Menu, or Retry Coastal Run | R |
 
 Runway start: increase thrust and pull back on the left touch zone once speed builds. For landing, line up with the runway, reduce thrust, descend gently, level the wings. Landing envelope is intentionally arcade-forgiving. Low speed reduces control and produces sink. Audio is optional and off by default. Landscape recommended.
+
+**Coastal Run** starts in the air, lined up with the first of six gates. Fly through each gate in order, follow the edge chevron when a gate slips out of view, and beat your best time on this device. The small green flight-path marker shows where the jet is travelling. Make gentle corrections with partial stick input or Z/C on a keyboard, and use the vertical-speed and gear readouts on low approaches.
 
 ## Run / verify
 
@@ -74,3 +76,7 @@ Replaces conspicuous ground decals with low-contrast, continuous world-space ter
 
 ### v0.6.0 — arcade weapons and scenery
 Tap the centre of the screen (or Space) for a missile; hold for the cannon. Unlimited ammunition, short arcade cadence, world-space missiles, soft exhaust/smoke, tracer bursts, muzzle flashes and ejected casings. Missiles and tracers interact with terrain, sharing the aircraft crash particle system with smaller impact variants. No targeting/mission/enemy system yet. Close trees gain faceted trunks and layered foliage while distant trees use cheaper geometry. Existing controls, landing and update lifecycle retained.
+
+
+### v0.7.0 — Coastal Run and flight feel
+Six timed flight gates with a local best, a wider airborne chase view, a flight-path marker, vertical-speed and gear readouts, directional aircraft shading, and smoother coastal haze. Steady turns and climbing cost more speed, and diving trades altitude for speed. Partial deflection supports a steady bank while full deflection still rolls or loops. Runway starts, free flight and offline play remain available.

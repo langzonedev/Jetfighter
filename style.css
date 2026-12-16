@@ -2,3 +2,10 @@
 .arcade-link{display:inline-flex;align-items:center;min-height:44px;color:#a0e8d9;font-weight:650;text-underline-offset:3px}
 .arcade-link:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #view:focus{outline:none}
+#course-hint{font-size:12px;color:#a0e8d9;margin:7px 0 0}
+#course-readout{padding:5px 8px;border-radius:4px;background:#102a40d9;color:#b8ffec;font-size:11px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+#vertical,#gear-status{width:100%;color:#d4f7ff;font-size:10px;font-weight:750;white-space:nowrap}
+#gear-status{color:#bcf4d2}
+#vertical:empty,#gear-status:empty{display:none}
+#hud[data-warning] #state{color:#ffe29c}
+@media(max-width:390px){.readout{width:82px}#course-readout{font-size:9px;padding:5px 4px}}

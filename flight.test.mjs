@@ -1,5 +1,6 @@
+import {COURSE_GATES,COURSE_START,stepCourse} from './course.mjs';
 import assert from 'node:assert/strict';
-import {exhaustProfile,speedPresentation,engineMix,speedDetail,chaseFocal,SURFACE_KEYS,updateControlSurfaces,controlGeometry,hingePoint,spawn,step,height,groundInfo,landingContact,updateGear,gearGeometry,GEAR_STANCE,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
+import {clamp,wrap,exhaustProfile,speedPresentation,engineMix,speedDetail,chaseFocal,SURFACE_KEYS,updateControlSurfaces,controlGeometry,hingePoint,spawn,step,height,groundInfo,landingContact,updateGear,gearGeometry,GEAR_STANCE,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
 const flat={roll:0,pitch:0,throttle:.65},dp=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
 const run=(s,c,t)=>{for(let i=0;i<Math.round(t*120);i++)step(s,c,1/120);return s;};
 const high=()=>Object.assign(spawn(true),{y:1600,speed:220});
@@ -115,7 +116,7 @@ console.log('Automatic landing gear, hysteresis, wheel clearance and travel anim
 
 const contact=spawn(false),preContact={...contact,ground:false,gear:.2};assert.ok(interpolateFlight(preContact,contact,.1).gear===1);
 
-const stance=spawn(false),groundCam={};chasePose(stance,groundCam,0,true);assert.ok(groundCam.y-stance.y<2);const airborne=spawn(true),flightCam={};chasePose(airborne,flightCam,0,true);assert.ok(Math.abs(flightCam.y-airborne.y-4.4)<1e-8);
+const stance=spawn(false),groundCam={};chasePose(stance,groundCam,0,true);assert.ok(groundCam.y-stance.y<2);const airborne=spawn(true),flightCam={};chasePose(airborne,flightCam,0,true);assert.ok(Math.abs(flightCam.y-airborne.y-5.8)<1e-8);
 for(const w of gearGeometry(1).wheels.slice(0,2))assert.ok(Math.abs(w.center[0])>1.65&&w.center[2]<-2.5);
 
  // Animated surfaces have independent local hinges and cannot affect flight.
@@ -180,3 +181,43 @@ assert.ok(treeGeometry(20,5,40,10,.3,2).length>treeGeometry(20,5,40,10,.3,0).len
 console.log('Arcade tap/hold controls, projectile effects, bounded unlimited fire and tree LOD passed');
 
 const boostShot=createCombat(),boostJet=Object.assign(spawn(true),{speed:420});firePress(boostShot,'tap');assert.ok(fireRelease(boostShot,'tap',boostJet));const startZ=boostShot.missiles[0].p[2];stepCombat(boostShot,boostJet,1/120);assert.ok(boostShot.missiles[0].p[2]-startZ>boostJet.speed/120,'missile visually pulls ahead even at full afterburner');
+
+const levelFlight=Object.assign(high(),{throttle:.62});
+const climbing=Object.assign(high(),{pitch:.45,throttle:.62});
+const diving=Object.assign(high(),{pitch:-.45,throttle:.62});
+for(const jet of [levelFlight,climbing,diving])run(jet,{...flat,throttle:.62},3);
+assert.ok(climbing.speed<levelFlight.speed-10&&diving.speed>levelFlight.speed+10,'trading altitude for speed');
+const energyTurn=run(high(),{roll:.8,pitch:.8,throttle:.62},2);
+const energyStraight=run(high(),{...flat,throttle:.62},2);
+assert.ok(energyTurn.speed<energyStraight.speed-10,'sustained hard turn takes energy');
+
+const firstGate=COURSE_GATES[0];
+const flightCourse={index:0,elapsed:0};
+const beforeGate={x:firstGate.x,y:firstGate.y,z:firstGate.z-10};
+const afterGate={...beforeGate,z:firstGate.z+10};
+assert.ok(!stepCourse(flightCourse,afterGate,beforeGate,1)&&flightCourse.index===0,'wrong-way crossing');
+assert.ok(!stepCourse(flightCourse,{...beforeGate,x:beforeGate.x-200},{...afterGate,x:afterGate.x-200},1)&&flightCourse.index===0,'outside ring');
+assert.ok(!stepCourse(flightCourse,beforeGate,{...afterGate,crash:true},1)&&flightCourse.index===0,'crash cannot advance');
+assert.ok(!stepCourse(flightCourse,beforeGate,afterGate,1)&&flightCourse.index===1,'first valid crossing');
+for(const gate of COURSE_GATES.slice(1)){
+ const approaching={x:gate.x-gate.nx*20,y:gate.y,z:gate.z-gate.nz*20};
+ const leaving={x:gate.x+gate.nx*20,y:gate.y,z:gate.z+gate.nz*20};
+ assert.ok(!stepCourse(flightCourse,approaching,leaving,1)||flightCourse.index===COURSE_GATES.length);
+}
+assert.equal(flightCourse.index,COURSE_GATES.length);
+assert.ok(Math.abs(flightCourse.elapsed-7.5)<1e-10,'finish time stops on the crossing');
+const courseJet=Object.assign(spawn(true),COURSE_START);
+const completeRun={index:0,elapsed:0};
+for(let i=0;i<120*60&&completeRun.index<COURSE_GATES.length;i++){
+ const gate=COURSE_GATES[completeRun.index],previous={...courseJet};
+ const dx=gate.x-courseJet.x,dz=gate.z-courseJet.z;
+ const headingError=wrap(Math.atan2(dx,dz)-courseJet.heading);
+ const targetPitch=clamp(Math.atan2(gate.y-courseJet.y,Math.hypot(dx,dz)),-.35,.35);
+ const roll=clamp(headingError*3-courseJet.turnRate*.6,-.7,.7);
+ const pitch=clamp((targetPitch-courseJet.pitch)*4-courseJet.pitchRate*.3,-.7,.7);
+ step(courseJet,{roll,pitch,throttle:COURSE_START.throttle},1/120);
+ stepCourse(completeRun,previous,courseJet,1/120);
+ assert.ok(!courseJet.crash,'published route stays clear of terrain');
+}
+assert.equal(completeRun.index,COURSE_GATES.length,'all gates are reachable with ordinary flight inputs');
+console.log('Climb, dive and turn energy; directional crossing, timing and full course passed');

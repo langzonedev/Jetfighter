@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const baseUrl=process.env.JETFIGHTER_TEST_URL??'http://127.0.0.1:8080/';
 const errors=[],reports=[],dp=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
 try{
  const context=await browser.newContext({viewport:{width:900,height:420},deviceScaleFactor:1,hasTouch:true,isMobile:true});
@@ -9,7 +10,7 @@ try{
  const read=()=>page.locator('#view').evaluate(c=>JSON.parse(c.dataset.flight));
  const wait=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:12000});
  const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
- const start=async()=>{await page.goto('http://127.0.0.1:8080/?qa=1',{waitUntil:'networkidle'});await page.getByRole('button',{name:/FREE FLIGHT/}).click();await wait(()=>!!document.querySelector('#view').dataset.flight);};
+ const start=async()=>{await page.goto(baseUrl+'?qa=1',{waitUntil:'networkidle'});await page.getByRole('button',{name:/FREE FLIGHT/}).click();await wait(()=>!!document.querySelector('#view').dataset.flight);};
  const gesture=async(dx,dy)=>{await touch('touchStart',[{x:180,y:200,id:1}]);await touch('touchMove',[{x:180+dx,y:200+dy,id:1}]);};
  const release=async()=>{await touch('touchEnd',[]);await page.waitForTimeout(400);};
  await start();const first=await read();await gesture(0,85);await wait(a=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward.reduce((n,x,i)=>n+x*a[i],0)>.15,first.axes.up);await release();
@@ -51,7 +52,7 @@ try{
  await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.axes.forward[0]>.17&&p.boost>.85&&Math.abs(p.camSide)>.20&&p.camLead>.15});await page.screenshot({path:'flight-boost-turn.png'});
  await touch('touchEnd',[]);await page.waitForTimeout(450);const before=await read();await page.waitForTimeout(650);const after=await read();assert.ok(dp(before.axes.forward,after.axes.forward)>.9998&&dp(before.axes.right,after.axes.right)>.9998);assert.ok(after.speed>before.speed-10&&await page.locator('#power').textContent()==='100%');reports.push('dual touch boost and hard turn, camera kick, release hold');
  await page.locator('#pause').click();assert.ok(await page.locator('#overlay').isVisible());await page.getByRole('button',{name:/RESUME FLIGHT/}).click();
- await page.goto('http://127.0.0.1:8080/?qa=1');await page.getByRole('button',{name:/RUNWAY START/}).click();await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).gear?.extension===1);const wheels=await read();assert.equal(wheels.gear.wheels,3);assert.ok(wheels.gear.clearance.every(v=>v>=-.02));assert.ok(wheels.gear.mainWheels.every(w=>w.bottom>wheels.gear.bodyBottom+7),'main tires must visibly protrude below aircraft silhouette');await page.screenshot({path:'flight-gear-down.png'});await touch('touchStart',[{x:180,y:200,id:1},{x:700,y:250,id:2}]);await touch('touchMove',[{x:180,y:255,id:1},{x:700,y:20,id:2}]);await wait(()=>!JSON.parse(document.querySelector('#view').dataset.flight).ground);await release();await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.gear.extension>0&&p.gear.extension<.95});await page.screenshot({path:'flight-gear-retracting.png'});await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).gear.extension===0);assert.equal((await read()).gear.wheels,0);await page.screenshot({path:'flight-gear-up.png'});reports.push('runway takeoff, automatic gear retraction and pause/resume');
+ await page.goto(baseUrl+'?qa=1');await page.getByRole('button',{name:/RUNWAY START/}).click();await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).gear?.extension===1);const wheels=await read();assert.equal(wheels.gear.wheels,3);assert.ok(wheels.gear.clearance.every(v=>v>=-.02));assert.ok(wheels.gear.mainWheels.every(w=>w.bottom>wheels.gear.bodyBottom+7),'main tires must visibly protrude below aircraft silhouette');await page.screenshot({path:'flight-gear-down.png'});await touch('touchStart',[{x:180,y:200,id:1},{x:700,y:250,id:2}]);await touch('touchMove',[{x:180,y:255,id:1},{x:700,y:20,id:2}]);await wait(()=>!JSON.parse(document.querySelector('#view').dataset.flight).ground);await release();await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.gear.extension>0&&p.gear.extension<.95});await page.screenshot({path:'flight-gear-retracting.png'});await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).gear.extension===0);assert.equal((await read()).gear.wheels,0);await page.screenshot({path:'flight-gear-up.png'});reports.push('runway takeoff, automatic gear retraction and pause/resume');
 
  // Exact GPU depth fixture: closer green terrain must hide farther brown
  // tree even when drawn first, then reverse submission order.
@@ -76,7 +77,7 @@ try{
  await page.getByRole('button',{name:/FREE FLIGHT/}).click();await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).mode==='play');assert.equal((await read()).crashAge,null);reports.push('ground impact, fireball and debris, delayed menu, clean retry');
 
 
- const approach=async type=>{await page.goto('http://127.0.0.1:8080/?qa=1&approach='+type);await page.getByRole('button',{name:/FREE FLIGHT/}).click();};
+ const approach=async type=>{await page.goto(baseUrl+'?qa=1&approach='+type);await page.getByRole('button',{name:/FREE FLIGHT/}).click();};
  await approach('gear-approach');await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return !p.ground&&p.gear.extension>.15&&p.gear.extension<.95});await page.screenshot({path:'flight-gear-deploying.png'});await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return !p.ground&&p.gear.extension===1});reports.push('automatic gear deployment on approach');
  for(const type of ['runway','grass','rough']){
   await approach(type);await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.ground&&p.landings===1});
@@ -118,19 +119,19 @@ try{
  await page.screenshot({path:'flight-missile-impact.png'});reports.push('missile terrain impact and shared explosion');
  await start();const pacing=await page.evaluate(()=>new Promise(resolve=>{const gaps=[];let last=performance.now();function frame(t){gaps.push(t-last);last=t;if(gaps.length>=120){gaps.shift();gaps.sort((a,b)=>a-b);resolve({medianMs:gaps[Math.floor(gaps.length*.5)],p95Ms:gaps[Math.floor(gaps.length*.95)],samples:gaps.length});}else requestAnimationFrame(frame);}requestAnimationFrame(frame);}));
  console.log('Emulated browser frame pacing: '+JSON.stringify(pacing));await page.screenshot({path:'flight-cruise.png'});
- await page.evaluate(()=>navigator.serviceWorker.ready);await page.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});await wait(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await page.getByRole('button',{name:/FREE FLIGHT/}).click();assert.ok(await page.locator('#hud').isVisible());reports.push('offline reopen');await context.close();
+ await page.evaluate(()=>navigator.serviceWorker.ready);await page.goto(baseUrl,{waitUntil:'networkidle'});await wait(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await page.getByRole('button',{name:/FREE FLIGHT/}).click();assert.ok(await page.locator('#hud').isVisible());reports.push('offline reopen');await context.close();
  // Reproduce the operator's portrait viewport: verify actual tire pixels
  // below the fuselage, not merely a numerical gear state.
  const portrait=await browser.newPage({viewport:{width:709,height:1200},deviceScaleFactor:1,hasTouch:true,isMobile:true});
- portrait.on('pageerror',e=>errors.push(e.message));await portrait.goto('http://127.0.0.1:8080/?qa=1&approach=grass');await portrait.getByRole('button',{name:/FREE FLIGHT/}).click();
+ portrait.on('pageerror',e=>errors.push(e.message));await portrait.goto(baseUrl+'?qa=1&approach=grass');await portrait.getByRole('button',{name:/FREE FLIGHT/}).click();
  await portrait.waitForFunction(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.ground&&p.landings===1&&p.gear.extension===1;});
  const visibleTires=await portrait.locator('#view').evaluate(c=>{const p=JSON.parse(c.dataset.flight),ctx=c.getContext('2d'),scale=c.width/innerWidth;return p.gear.mainWheels.map(w=>{const left=Math.max(0,Math.ceil(w.left*scale)),right=Math.min(c.width,Math.floor(w.right*scale)),top=Math.max(0,Math.ceil(Math.max(w.top,p.gear.bodyBottom+2)*scale)),bottom=Math.min(c.height,Math.floor(w.bottom*scale));if(right<=left||bottom<=top)return {dark:0,margin:w.bottom-p.gear.bodyBottom};const a=ctx.getImageData(left,top,right-left,bottom-top).data;let dark=0;for(let i=0;i<a.length;i+=4)if(a[i]<75&&a[i+1]<85&&a[i+2]<90)dark++;return {dark,margin:w.bottom-p.gear.bodyBottom};});});
  console.log('Portrait actual tire visibility: '+JSON.stringify(visibleTires));assert.ok(visibleTires.every(x=>x.dark>12&&x.margin>7),'both tires visibly rendered beneath chassis');await portrait.screenshot({path:'flight-gear-portrait-grass.png'});await portrait.close();reports.push('portrait grass landing: both tire silhouettes visible beneath fuselage');
- const desk=await browser.newPage({viewport:{width:1280,height:720}});desk.on('pageerror',e=>errors.push(e.message));await desk.goto('http://127.0.0.1:8080/?qa=1');await desk.getByRole('button',{name:/FREE FLIGHT/}).click();await desk.keyboard.down('s');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]>.2);await desk.keyboard.up('s');await desk.keyboard.down('w');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]<-.1);await desk.keyboard.up('w');reports.push('keyboard pitch directions');
+ const desk=await browser.newPage({viewport:{width:1280,height:720}});desk.on('pageerror',e=>errors.push(e.message));await desk.goto(baseUrl+'?qa=1');await desk.getByRole('button',{name:/FREE FLIGHT/}).click();await desk.keyboard.down('s');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]>.2);await desk.keyboard.up('s');await desk.keyboard.down('w');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward[1]<-.1);await desk.keyboard.up('w');reports.push('keyboard pitch directions');
  await desk.reload();await desk.getByRole('button',{name:/FREE FLIGHT/}).click();await desk.keyboard.press('Space');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).combat.shots===1);await desk.keyboard.down('Space');await desk.waitForFunction(()=>JSON.parse(document.querySelector('#view').dataset.flight).combat.roundsFired>=3);await desk.keyboard.up('Space');reports.push('keyboard tap and hold fire');
  const menuPage=await browser.newPage({viewport:{width:568,height:280},hasTouch:true,isMobile:true});
  menuPage.on('pageerror',e=>errors.push(e.message));
- await menuPage.goto('http://127.0.0.1:8080/?qa=1');
+ await menuPage.goto(baseUrl+'?qa=1');
  const arcadeLink=menuPage.getByRole('link',{name:'Back to Lang Systems Arcade'});
  assert.equal(await arcadeLink.getAttribute('href'),'https://arcade.langsystems.com.au/#games');
  await arcadeLink.scrollIntoViewIfNeeded();
@@ -149,5 +150,23 @@ try{
  await menuPage.waitForFunction(()=>document.querySelector('#sound').getAttribute('aria-pressed')==='true');
  reports.push('responsive menu, Arcade return link, keyboard launch, pause, resume and sound button');
  await menuPage.close();
+ const coursePage=await browser.newPage({viewport:{width:900,height:420},isMobile:true,hasTouch:true});
+ coursePage.on('pageerror',e=>errors.push(e.message));
+ await coursePage.goto(baseUrl+'?qa=1');
+ await coursePage.getByRole('button',{name:'COASTAL RUN'}).tap();
+ await coursePage.waitForFunction(()=>document.querySelector('#course-readout').textContent.startsWith('GATE 1 / 6'));
+ await coursePage.screenshot({path:'flight-coastal-run.png'});
+ await coursePage.waitForFunction(()=>document.querySelector('#course-readout').textContent.startsWith('GATE 2 / 6'),null,{timeout:20000});
+ await coursePage.keyboard.press('Escape');
+ const pausedCourse=await coursePage.locator('#view').evaluate(c=>JSON.parse(c.dataset.flight).course);
+ await coursePage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ assert.deepEqual(await coursePage.locator('#view').evaluate(c=>JSON.parse(c.dataset.flight).course),pausedCourse);
+ await coursePage.getByRole('button',{name:/RETRY COASTAL RUN/}).tap();
+ await coursePage.waitForFunction(()=>document.querySelector('#course-readout').textContent.startsWith('GATE 1 / 6'));
+ await coursePage.evaluate(()=>localStorage.setItem('jetfighter-course-best','45.25'));
+ await coursePage.reload();
+ await coursePage.getByText('Coastal Run best · 45.25 s').waitFor();
+ await coursePage.close();
+ reports.push('Coastal Run opening gate, pause and clean retry on touch');
  assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:'Chromium',passed:reports,uncaughtErrors:errors.length}));
 }finally{await browser.close();}

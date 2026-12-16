@@ -1,4 +1,4 @@
-import {clamp,height,TILE,surface} from './flight.mjs?r=f08b889091f5f104';
+import {clamp,height,TILE,surface} from './flight.mjs?r=a8d405bc93628f88';
 export {TILE,surface};
 // Exact line-of-sight through the piecewise planar grid: evaluate all x/z
 // grid crossings and cell diagonals; between crossings height is linear.
@@ -59,9 +59,11 @@ export function createWorldRenderer(){
   const d=Math.min(D,1.25),w=Math.max(1,Math.round(W*d)),h=Math.max(1,Math.round(H*d));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   const verts=[];
-  for(const f of faces){const points=f.pts.map(view),color=rgb(f.color);
+  for(const f of faces){
+   const points=f.pts.map(view),color=f.vertexColors?null:rgb(f.color);
+   const vertexColors=f.vertexColors?.map(channels=>channels.map(v=>v/255));
    if(points.every(p=>p[2]<2)||points.every(p=>p[2]>20000))continue;
-   for(let j=1;j<points.length-1;j++)for(const k of [0,j,j+1])verts.push(...points[k],...color,f.pts[k][0]*.055,f.pts[k][2]*.055,f.material??0);
+   for(let j=1;j<points.length-1;j++)for(const k of [0,j,j+1])verts.push(...points[k],...(vertexColors?.[k]??color),f.pts[k][0]*.055,f.pts[k][2]*.055,f.material??0);
   }
   gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);

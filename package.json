@@ -1,10 +1,10 @@
 {
   "name": "lang-systems-jetfighter",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check flight.mjs && node --check game.mjs && node --check sw.js && node --check world.mjs && node --check crash.mjs && node --check combat.mjs && node --check release.mjs && npm run release:check",
+    "check": "node --check flight.mjs && node --check game.mjs && node --check sw.js && node --check world.mjs && node --check crash.mjs && node --check combat.mjs && node --check course.mjs && node --check release.mjs && npm run release:check",
     "test": "node flight.test.mjs",
     "release:stamp": "node release.mjs --write",
     "release:check": "node release.mjs"

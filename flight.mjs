@@ -40,9 +40,10 @@ export function step(s,cmd,dt){
  const g0=s.ground?groundInfo(s.x,s.z,s.heading):null;
  s.landingTimer=Math.max(0,(s.landingTimer??0)-dt);
  const target=s.ground?(g0.kind==='grass'?255:300)*s.throttle+110*s.boost:36+230*s.throttle+144*s.boost;
- const authority= s.ground?1:.86+.14*clamp(s.speed/160,0,1);
- const load=Math.abs(Math.sin(s.bank))*3+Math.abs(s.pitchRate)*2.5;
- const gravity=s.ground?0:6*Math.sin(s.pitch);
+ const authority=s.ground?1:mix(.69,1,clamp(s.speed/145,0,1));
+ const airflow=clamp(s.speed/180,0,1.5);
+ const load=s.ground?0:airflow*(7*Math.abs(s.pitchRate)+5*Math.abs(s.bankTurn))+(s.gear??0)*3;
+ const gravity=s.ground?0:14*Math.sin(s.pitch);
  const response=s.ground?.65:s.throttle<.05?.55:.32+.48*s.boost;
  s.speed=clamp(s.speed+((target-s.speed)*response-load-gravity-(s.ground?(g0.kind==='grass'?9:4)+(1-s.throttle)*(g0.kind==='grass'?10:6):0))*dt,0,420);
  if(s.ground){
@@ -58,7 +59,10 @@ export function step(s,cmd,dt){
   const diagonal=clamp((Math.abs(roll)-.15)/.60,0,1)*clamp((Math.abs(pitch)-.15)/.60,0,1);
   const sameBank=Math.sign(s.bank)===Math.sign(roll)&&Math.abs(s.pitch)<1.25;
   const taper=sameBank?1-clamp((Math.abs(s.bank)-.65)/.50,0,1):1;
-  const desiredRoll=shaped(roll)*2.85*mix(1,taper,diagonal)*authority;
+  const steering=1-clamp((Math.abs(roll)-.74)/.18,0,1);
+  const bankLimit=.25+Math.abs(roll)*.50;
+  const bankHold=sameBank?1-clamp((Math.abs(s.bank)-bankLimit)/.32,0,1):1;
+  const desiredRoll=shaped(roll)*2.85*Math.min(mix(1,taper,diagonal),mix(1,bankHold,steering))*authority;
   const desiredPitch=shaped(pitch)*1.85*mix(1,.72,diagonal)*authority;
   const rate=(a,b,k,limit)=>a+clamp((b-a)*(1-Math.exp(-k*dt)),-limit*dt,limit*dt);
   const brake=(v,k)=>{const next=v*Math.exp(-k*dt);return Math.abs(next)<.0001?0:next;};
@@ -67,7 +71,8 @@ export function step(s,cmd,dt){
   s.rolling=Math.abs(roll)>.92&&Math.abs(pitch)<.28;
   s.looping=Math.abs(pitch)>.92&&Math.abs(roll)<.28;
   const rollOnly=1-clamp((Math.abs(roll)-.65)/.27,0,1);
-  const desiredYaw=shaped(roll)*.62*rollOnly*(1-diagonal)*authority;
+  const combinedTurn=Math.sign(roll)*diagonal*steering*.68*clamp((s.speed-135)/105,0,1)*Math.max(.24,Math.cos(s.bank));
+  const desiredYaw=(shaped(roll)*.62*rollOnly*(1-diagonal)+combinedTurn)*authority;
   s.turnRate=Math.abs(roll)<.001?brake(s.turnRate??0,24):rate(s.turnRate??0,desiredYaw,6,4.5);
   // Camera kick belongs to intentional combined steering, never pure pitch.
   s.bankTurn=damp(s.bankTurn??0,diagonal*Math.sign(roll)*Math.abs(pitch)*1.35,7,dt);
@@ -210,11 +215,11 @@ export function stickAxes(dx,dy,scale){
 export function cloudPuffs(){
  const rnd=(x,z)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);},tau=Math.PI*2,banks=[];
  for(let i=0;i<34;i++){
-  const angle=i*tau/34,dist=10000+(i%4)*1500,size=270+rnd(i,1)*220;
-  const center=[Math.sin(angle)*dist,1150+rnd(i,8)*420,Math.cos(angle)*dist],tangent=[Math.cos(angle),0,-Math.sin(angle)],puffs=[];
+  const angle=i*tau/34,dist=10000+(i%4)*1500,size=290+rnd(i,1)*260;
+  const center=[Math.sin(angle)*dist,880+rnd(i,8)*920,Math.cos(angle)*dist],tangent=[Math.cos(angle),0,-Math.sin(angle)],puffs=[];
   for(let j=0;j<4;j++){
-   const offset=(j-1.5)*size*.75,y=center[1]+rnd(i,j)*size*.33,rx=size*.84,ry=size*(.18+rnd(j,i)*.13),cx=center[0]+tangent[0]*offset,cz=center[2]+tangent[2]*offset,points=[];
-   for(let k=0;k<20;k++){const t=k*tau/20,h=rx*Math.cos(t);points.push([cx+tangent[0]*h,y+ry*Math.sin(t),cz+tangent[2]*h]);}
+   const offset=(j-1.5)*size*.75,y=center[1]+rnd(i,j)*size*.33,rx=size*(.66+rnd(j,i+4)*.25),ry=size*(.26+rnd(j,i)*.30),cx=center[0]+tangent[0]*offset,cz=center[2]+tangent[2]*offset,points=[];
+   for(let k=0;k<20;k++){const t=k*tau/20,h=rx*Math.cos(t),vertical=Math.sin(t);points.push([cx+tangent[0]*h,y+ry*vertical*(vertical<0?.48:1),cz+tangent[2]*h]);}
    puffs.push(points);
   }banks.push({center,tangent,puffs});
  }return banks;
@@ -245,10 +250,12 @@ function syncAngles(s){
  s.bank=Math.atan2(-dot(r,levelUp),dot(r,levelRight));
 }
 export function chasePose(s,cam,dt,snap=false){
- const {right,up,forward}=aircraftBasis(s),back=18+(s.boost??0)*1.0;
+ const {right,up,forward}=aircraftBasis(s);
+ const gear=clamp(s.gear??0,0,1);
+ const back=mix(22+(s.boost??0)*1.6,18,gear);
  // A lower, continuous gear-down camera reveals the undercarriage from behind.
  // The airborne chase returns to its original position as the gear retracts.
- const rise=mix(4.4,1.45,clamp(s.gear??0,0,1));
+ const rise=mix(5.8,1.45,gear);
  const follow=(v,t,k)=>snap?t:damp(v??t,t,k,dt);
  cam.back=follow(cam.back,back,4);
  cam.rollLag=follow(cam.rollLag,clamp((s.rollRate??0)*.31,-.74,.74),3.6);
@@ -260,11 +267,11 @@ export function chasePose(s,cam,dt,snap=false){
  cam.x=s.x-forward[0]*cam.back+lagUp[0]*rise+right[0]*cam.side;
  cam.y=s.y-forward[1]*cam.back+lagUp[1]*rise+right[1]*cam.side;
  cam.z=s.z-forward[2]*cam.back+lagUp[2]*rise+right[2]*cam.side;
- const clearance=Math.max(0,Math.max(0,height(cam.x,cam.z))+3.4-cam.y);
+ const clearance=Math.max(0,surface(cam.x,cam.z)+3.4-cam.y);
  cam.lift=snap?clearance:Math.max(clearance,damp(cam.lift??0,clearance,7,dt));
  const retreat=clamp(cam.lift*.6,0,12);
  cam.x-=Math.sin(s.heading)*retreat;cam.z-=Math.cos(s.heading)*retreat;
- cam.y=Math.max(cam.y+cam.lift,Math.max(0,height(cam.x,cam.z))+3.4);
+ cam.y=Math.max(cam.y+cam.lift,surface(cam.x,cam.z)+3.4);
  const ahead=9*(1-clamp(cam.lift/10,0,1));
  cam.forward=unit([s.x+forward[0]*ahead-up[0]*cam.pitchLag*8+right[0]*cam.lead-cam.x,s.y+forward[1]*ahead-up[1]*cam.pitchLag*8+right[1]*cam.lead-cam.y,s.z+forward[2]*ahead-up[2]*cam.pitchLag*8+right[2]*cam.lead-cam.z]);
  const projection=dot(lagRight,cam.forward);

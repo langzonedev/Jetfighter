@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-const assets=['index.html','style.css','game.mjs','flight.mjs','world.mjs','crash.mjs','combat.mjs','manifest.webmanifest','icon.svg'];
+const assets=['index.html','style.css','game.mjs','flight.mjs','world.mjs','crash.mjs','combat.mjs','course.mjs','manifest.webmanifest','icon.svg'];
 const tagged=[...assets,'sw.js'];
 function fingerprint(s){
  let h=14695981039346656037n;

@@ -7,7 +7,7 @@ import {chromium} from 'playwright';
 import {prepareRelease} from './release.mjs';
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),'jetfighter-update-'));
 const dirs={old:path.join(temp,'old'),next:path.join(temp,'next')};
-const files=['index.html','style.css','game.mjs','flight.mjs','world.mjs','crash.mjs','combat.mjs','manifest.webmanifest','icon.svg','sw.js','package.json','release.json'];
+const files=['index.html','style.css','game.mjs','flight.mjs','world.mjs','crash.mjs','combat.mjs','course.mjs','manifest.webmanifest','icon.svg','sw.js','package.json','release.json'];
 let root=dirs.old,server,browser;
 try{
  for(const dir of Object.values(dirs)){await fs.mkdir(dir);for(const p of files)await fs.copyFile(p,path.join(dir,p));}

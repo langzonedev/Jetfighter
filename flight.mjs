@@ -223,6 +223,8 @@ export function interpolateFlight(previous,current,t){
  const out={...current};
  for(const k of ['x','y','z','speed','boost','throttle','rollRate','pitchRate','turnRate','bankTurn','gear'])out[k]=mix(previous[k],current[k],t);
  for(const k of ['heading','pitch','bank'])out[k]=wrap(previous[k]+wrap(current[k]-previous[k])*t);
+ // Touchdown must present a fully supported stance on the very first rendered frame.
+ if(current.ground)out.gear=1;
  if(current.axes){const a=aircraftBasis(previous),b=aircraftBasis(current),f=unit(combine(a.forward,b.forward,1-t,t)),r=unit(cross(combine(a.up,b.up,1-t,t),f));out.axes={forward:f,right:r,up:unit(cross(f,r))};syncAngles(out);}
  return out;
 }

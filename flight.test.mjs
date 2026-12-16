@@ -112,3 +112,5 @@ gearState.y=surface(0,0)+90;gearState.vy=0;updateGear(gearState,.02);assert.ok(g
 gearState.y=surface(0,0)+125;updateGear(gearState,.02);assert.ok(!gearState.gearDown&&gearState.gear<1);
 assert.ok(spawn(true).gear===0);
 console.log('Automatic landing gear, hysteresis, wheel clearance and travel animation passed');
+
+const contact=spawn(false),preContact={...contact,ground:false,gear:.2};assert.ok(interpolateFlight(preContact,contact,.1).gear===1);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {spawn,step,height,groundInfo,landingContact,updateGear,gearGeometry,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
+import {spawn,step,height,groundInfo,landingContact,updateGear,gearGeometry,GEAR_STANCE,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
 const flat={roll:0,pitch:0,throttle:.65},dp=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
 const run=(s,c,t)=>{for(let i=0;i<Math.round(t*120);i++)step(s,c,1/120);return s;};
 const high=()=>Object.assign(spawn(true),{y:1600,speed:220});
@@ -100,7 +100,7 @@ console.log('Runway and grass landing, rollout, taxi, re-launch and water impact
 
 const gearState=spawn(false);assert.ok(gearState.gear===1&&gearState.gearDown);
 let geo=gearGeometry(1);assert.ok(geo.wheels.length===3&&geo.faces.length>60);
-for(const w of geo.wheels)assert.ok(Math.abs(Math.min(...w.points.map(p=>p[1]))+2)<1e-8&&w.center[1]<-1.5);
+for(const w of geo.wheels)assert.ok(Math.abs(Math.min(...w.points.map(p=>p[1]))+GEAR_STANCE)<1e-8&&w.center[1]<-2.2);
 assert.ok(gearGeometry(0).faces.length===0);
 gearState.ground=false;gearState.y=surface(0,0)+42;gearState.vy=12;gearState.throttle=1;
 let beforeGear=gearState.gear;for(let i=0;i<150;i++){updateGear(gearState,1/120);assert.ok(gearState.gear<=beforeGear&&beforeGear-gearState.gear<.009);beforeGear=gearState.gear;}
@@ -114,3 +114,6 @@ assert.ok(spawn(true).gear===0);
 console.log('Automatic landing gear, hysteresis, wheel clearance and travel animation passed');
 
 const contact=spawn(false),preContact={...contact,ground:false,gear:.2};assert.ok(interpolateFlight(preContact,contact,.1).gear===1);
+
+const stance=spawn(false),groundCam={};chasePose(stance,groundCam,0,true);assert.ok(groundCam.y-stance.y<2);const airborne=spawn(true),flightCam={};chasePose(airborne,flightCam,0,true);assert.ok(Math.abs(flightCam.y-airborne.y-4.4)<1e-8);
+for(const w of gearGeometry(1).wheels.slice(0,2))assert.ok(Math.abs(w.center[0])>1.65&&w.center[2]<-2.5);

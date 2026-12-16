@@ -55,3 +55,6 @@ Preserves runway landing and adds survivable grass landings, rough touchdown dec
 
 ### v0.5.1 — animated tricycle undercarriage
 Three modeled wheels, struts and opening bay doors extend below the fuselage. Automatic retraction after gaining clearance on takeoff and extension on low approaches, with hysteresis to prevent flicker. Grounded visual pose compensates for wheel clearance. Flight forces and landing tolerances are unchanged.
+
+### v0.5.2 — visible gear-down stance
+Wider, rearward main wheels and longer oleo struts create clear separation below the fuselage. A lower gear-down chase position and ground contact shadow reveal the wheels in portrait and landscape, while cruise camera and flight physics remain unchanged. Browser pixel regression verifies both visible tire silhouettes beneath the jet.

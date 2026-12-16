@@ -114,6 +114,7 @@ export function updateGear(s,dt){
 // Three tricycle wheels, oleo struts, and moving bay doors, in aircraft-local
 // coordinates. Full extension puts tire bottoms at the nominal ground plane
 // (body centre is 2 m above terrain). At zero the entire assembly is hidden.
+export const GEAR_STANCE=2.75;
 export function gearGeometry(extension){
  const e=clamp(extension,0,1),faces=[],wheels=[];
  if(e<.015)return {faces,wheels};
@@ -123,9 +124,9 @@ export function gearGeometry(extension){
   const corners=p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>p.map((x,k)=>x+r*(i*u[k]+j*v[k])));
   const A=corners(a),B=corners(b);for(let i=0;i<4;i++)add(c,[A[i],A[(i+1)%4],B[(i+1)%4],B[i]]);add(c,B);
  };
- for(const spec of [{x:-1.18,z:-1.8,r:.39,w:.24},{x:1.18,z:-1.8,r:.39,w:.24},{x:0,z:4.0,r:.31,w:.18}]){
-  const {x,z,r,w}=spec,sign=Math.sign(x),pivot=[x*.88,-.36,z];
-  const center=[mix(x*.65,x,t),mix(.16,-2+r,t),z+mix(sign?1.15:-1.0,0,t)];
+ for(const spec of [{x:-1.70,z:-2.65,r:.49,w:.34},{x:1.70,z:-2.65,r:.49,w:.34},{x:0,z:4.0,r:.36,w:.24}]){
+  const {x,z,r,w}=spec,sign=Math.sign(x),pivot=[x*.68,-.44,z+.35];
+  const center=[mix(x*.65,x,t),mix(.16,-GEAR_STANCE+r,t),z+mix(sign?1.15:-1.0,0,t)];
   if(e>.22){
    const door=[pivot[0]+(sign||1)*.25,-.53,z+.1],edge=[door[0]+(sign||1)*.48*t,-.53-.48*t,z+.1];
    add('#728690',[[door[0],door[1],z-.48],[door[0],door[1],z+.53],[edge[0],edge[1],z+.53],[edge[0],edge[1],z-.48]]);
@@ -192,7 +193,10 @@ function syncAngles(s){
  s.bank=Math.atan2(-dot(r,levelUp),dot(r,levelRight));
 }
 export function chasePose(s,cam,dt,snap=false){
- const {right,up,forward}=aircraftBasis(s),back=18+(s.boost??0)*1.0,rise=4.4;
+ const {right,up,forward}=aircraftBasis(s),back=18+(s.boost??0)*1.0;
+ // A lower, continuous gear-down camera reveals the undercarriage from behind.
+ // The airborne chase returns to its original position as the gear retracts.
+ const rise=mix(4.4,1.45,clamp(s.gear??0,0,1));
  const follow=(v,t,k)=>snap?t:damp(v??t,t,k,dt);
  cam.back=follow(cam.back,back,4);
  cam.rollLag=follow(cam.rollLag,clamp((s.rollRate??0)*.31,-.74,.74),3.6);

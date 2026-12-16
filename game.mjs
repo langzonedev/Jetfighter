@@ -1,4 +1,4 @@
-import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight,gearGeometry} from './flight.mjs';
+import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight,gearGeometry,GEAR_STANCE} from './flight.mjs';
 import {TILE,surface,terrainVisible,createWorldRenderer,fallbackFaces} from './world.mjs';
 import {CRASH_DURATION,makeCrash,updateCrash} from './crash.mjs';
 const $=id=>document.getElementById(id), canvas=$('view'), ctx=canvas.getContext('2d',{alpha:false});
@@ -72,6 +72,12 @@ function terrain(){
   add([[x-size,h,z],[x+size,h,z],[x,h+size*2.8,z]],'#427e65',true);
   add([[x,h,z-size],[x,h,z+size],[x,h+size*2.8,z]],'#568e69',true);
  }
+ // Grounded aircraft gets a small contact shadow, integrated with world depth.
+ if(!crash&&visual.ground){
+  const g=surface(visual.x,visual.z),run=runway(visual.x,visual.z),p=[];
+  for(let i=0;i<32;i++){const a=i*tau/32,x=visual.x+jetBasis.right[0]*Math.cos(a)*3.8+jetBasis.forward[0]*Math.sin(a)*6.4,z=visual.z+jetBasis.right[2]*Math.cos(a)*3.8+jetBasis.forward[2]*Math.sin(a)*6.4;p.push([x,surface(x,z)+.32,z]);}
+  add(p,run?'#39474c':'#466d4d',true);
+ }
  if(depthWorld&&depthWorld.draw(faces,cameraPoint,W,H,F,D)){
   ctx.drawImage(depthWorld.canvas,0,0,W,H);worldEvidence={renderer:'webgl-depth',faces:faces.length};
  }else{
@@ -105,10 +111,10 @@ m('#183d50',[0,1.55,3.25],[-.75,.83,3.8],[-.82,1.02,.75],[0,1.43,.45],[.82,1.02,
 m('#5c97a6',[0,1.55,3.25],[.75,.83,3.8],[.82,1.02,.75],[0,1.43,.45]);
 function jetPoint(v){const [x,y,z]=v,{right,up,forward}=jetBasis;return [visual.x+right[0]*x+up[0]*y+forward[0]*z,visual.y+gearLift+right[1]*x+up[1]*y+forward[1]*z,visual.z+right[2]*x+up[2]*y+forward[2]*z];}
 function jet(){
- const gear=gearGeometry(visual.gear??0);gearLift=0;
+ const gear=gearGeometry(visual.gear??0);gearLift=(GEAR_STANCE-2)*(visual.gear??0);
  if(visual.ground){for(const w of gear.wheels)for(const local of w.points){const p=jetPoint(local);gearLift=Math.max(gearLift,surface(p[0],p[2])-p[1]+gearLift);}
-  gearLift=clamp(gearLift,0,.9);}
- gearEvidence={extension:visual.gear??0,target:!!s.gearDown,wheels:gear.wheels.length,lift:gearLift,clearance:gear.wheels.map(w=>Math.min(...w.points.map(local=>{const p=jetPoint(local);return p[1]-surface(p[0],p[2]);})))};
+  gearLift=clamp(gearLift,0,2);}
+ if(qaMode){const projected=pts=>pts.map(p=>screen(cameraPoint(jetPoint(p))));const bodyBottom=Math.max(...projected(mesh.flatMap(o=>o.p)).map(p=>p[1]));gearEvidence={extension:visual.gear??0,target:!!s.gearDown,wheels:gear.wheels.length,lift:gearLift,clearance:gear.wheels.map(w=>Math.min(...w.points.map(local=>{const p=jetPoint(local);return p[1]-surface(p[0],p[2]);}))),bodyBottom,mainWheels:gear.wheels.slice(0,2).map(w=>{const p=projected(w.points);return {left:Math.min(...p.map(v=>v[0])),right:Math.max(...p.map(v=>v[0])),top:Math.min(...p.map(v=>v[1])),bottom:Math.max(...p.map(v=>v[1]))};})};}
  const f=[...mesh,...gear.faces].map(o=>({c:o.c,p:o.p.map(jetPoint),gear:o.gear}));f.sort((a,b)=>{const avg=q=>q.p.reduce((n,v)=>n+cameraPoint(v)[2],0)/q.p.length;return avg(b)-avg(a);});
  for(const q of f)face(q.p,q.c,q.gear?null:'#627782');
  const nozzle=[];for(let i=0;i<12;i++){const a=i*tau/12;nozzle.push(jetPoint([Math.cos(a)*.79,Math.sin(a)*.79,-4.35]));}

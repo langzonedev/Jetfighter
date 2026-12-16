@@ -44,3 +44,6 @@ Operator directs direct main development for future Jetfighter changes; no stagi
 
 ## v0.5.1 landing gear
 Replace screen-space strut strokes with aircraft-local tricycle wheel geometry, struts and doors in the jet mesh depth sort. Automatic altitude/approach based extension and retraction with hysteresis, ground wheel contact correction, and unchanged flight and landing logic. Direct main delivery as requested; browser regressions cover ground stance, retraction, extension and both landings. Physical-device visual acceptance remains open.
+
+## v0.5.2
+Operator screenshot shows gear obscured by tail on grass in portrait. v0.5.1 browser tests passed but did not measure tire silhouette visibility. Extend and widen main gear, lower gear-down chase camera only, visual stance compensation across gear movement, contact shadow. Add portrait screenshot and actual dark-pixel test below aircraft silhouette. Push direct main. No changes to controls or landing classification.

@@ -47,3 +47,6 @@ Replace screen-space strut strokes with aircraft-local tricycle wheel geometry, 
 
 ## v0.5.2
 Operator screenshot shows gear obscured by tail on grass in portrait. v0.5.1 browser tests passed but did not measure tire silhouette visibility. Extend and widen main gear, lower gear-down chase camera only, visual stance compensation across gear movement, contact shadow. Add portrait screenshot and actual dark-pixel test below aircraft silhouette. Push direct main. No changes to controls or landing classification.
+
+## v0.5.3 browser update lifecycle
+Main publishes tagged assets and release.json. Release stamping fingerprints shipped source and worker, checks version consistency and asset hashes. Worker network-first navigation, exact-version asset cache, full verified install before skipWaiting/claim, retain previous cache, online foreground checks and safe-menu reload; no interruption during active play. Real Chromium upgrade/offline regression. Future releases must run npm run release:stamp before committing; CI checks it. Old cache-first clients may require a one-time reopen to migrate. Main branch only.

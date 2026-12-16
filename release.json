@@ -1,0 +1,14 @@
+{
+  "version": "0.5.3",
+  "release": "591e5eca3684c9eb",
+  "assets": {
+    "index.html": "1dbe2a8d6e6f1c91",
+    "style.css": "f32aedb0deac3dc2",
+    "game.mjs": "25a46da526db95de",
+    "flight.mjs": "cfa0c3d69df1905a",
+    "world.mjs": "a40fa3618acc6428",
+    "crash.mjs": "e96d54bd6e4f019e",
+    "manifest.webmanifest": "0756d5940d28b789",
+    "icon.svg": "8aec9a31a52d58b8"
+  }
+}

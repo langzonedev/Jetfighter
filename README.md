@@ -58,3 +58,6 @@ Three modeled wheels, struts and opening bay doors extend below the fuselage. Au
 
 ### v0.5.2 — visible gear-down stance
 Wider, rearward main wheels and longer oleo struts create clear separation below the fuselage. A lower gear-down chase position and ground contact shadow reveal the wheels in portrait and landscape, while cruise camera and flight physics remain unchanged. Browser pixel regression verifies both visible tire silhouettes beneath the jet.
+
+### v0.5.3 — automatic browser updates
+Online launches bypass cached HTML; offline launches use the last verified complete release. Assets are fingerprinted by release, and the service worker verifies every file before activation. Updates install automatically and only reload a safe menu, never an active flight. After changing shipped files, run `npm run release:stamp` and commit the generated tags and release.json; main CI rejects mismatched fingerprints and tests a real upgrade from a cached earlier release. Legacy cache-first browsers may need one final reopen during migration. GitHub Pages publication and CDN propagation are separate from a commit.

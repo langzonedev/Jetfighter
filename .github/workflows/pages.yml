@@ -24,10 +24,11 @@ jobs:
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps chromium
           python3 -m http.server 8080 >/tmp/jetfighter-http.log 2>&1 &
+          node update.test.mjs
           node browser.test.mjs
       - name: Assemble exact candidate for visual review
         if: always()
-        run: mkdir -p candidate && cp index.html style.css game.mjs flight.mjs world.mjs crash.mjs sw.js icon.svg manifest.webmanifest candidate/
+        run: mkdir -p candidate && cp index.html style.css game.mjs flight.mjs world.mjs crash.mjs sw.js icon.svg manifest.webmanifest release.json candidate/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -48,7 +49,7 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - run: mkdir -p dist && cp index.html style.css game.mjs flight.mjs world.mjs crash.mjs sw.js icon.svg manifest.webmanifest dist/
+      - run: mkdir -p dist && cp index.html style.css game.mjs flight.mjs world.mjs crash.mjs sw.js icon.svg manifest.webmanifest release.json dist/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

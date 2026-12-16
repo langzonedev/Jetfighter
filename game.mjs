@@ -1,6 +1,6 @@
-import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight,gearGeometry,GEAR_STANCE} from './flight.mjs';
-import {TILE,surface,terrainVisible,createWorldRenderer,fallbackFaces} from './world.mjs';
-import {CRASH_DURATION,makeCrash,updateCrash} from './crash.mjs';
+import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight,gearGeometry,GEAR_STANCE} from './flight.mjs?r=591e5eca3684c9eb';
+import {TILE,surface,terrainVisible,createWorldRenderer,fallbackFaces} from './world.mjs?r=591e5eca3684c9eb';
+import {CRASH_DURATION,makeCrash,updateCrash} from './crash.mjs?r=591e5eca3684c9eb';
 const $=id=>document.getElementById(id), canvas=$('view'), ctx=canvas.getContext('2d',{alpha:false});
 let W=0,H=0,D=1,F=1, s=spawn(true), cam={x:0,y:0,z:0,h:0,p:0,r:0}, mode='menu', last=0,acc=0, clock=0, renderMs=0, quality=1, controls={roll:0,pitch:0,throttle:.64}, fingers=new Map(), keys=new Set(), muted=true, audio=null, soundGain=null, engineFilter=null, engineTone=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -205,7 +205,7 @@ function render(){F=crash?Math.min(W*.8,H*1.06):chaseFocal(W,H,visual.speed,redu
 function hud(){const alt=Math.max(0,s.y-surface(s.x,s.z)-2);$('speed').textContent=Math.round(s.speed*1.944);$('alt').textContent=Math.round(alt*3.281);$('heading').textContent=String(Math.round((s.heading*180/Math.PI+360)%360)%360).padStart(3,'0')+'°';$('power').textContent=Math.round(s.throttle*100)+'%';$('thrust').style.width=s.throttle*100+'%';$('state').textContent=s.ground?(s.landingTimer>.1?(s.touchdown==='rough'?'ROUGH LANDING':'TOUCHDOWN'):s.speed>(s.groundKind==='grass'?68:57)?'PULL UP':s.groundKind==='grass'?'ON GRASS':'ON RUNWAY'):s.speed<76?'LOW SPEED':alt<45?'LOW ALTITUDE':s.throttle>.83?'AFTERBURNER':'';}
 function resetInput(){fingers.clear();keys.clear();controls.roll=0;controls.pitch=0;}
 function start(air){crash=null;crashView=null;s=spawn(air);if(air&&qaMode&&['localhost','127.0.0.1'].includes(location.hostname)){const q=new URLSearchParams(location.search).get('approach');if(['runway','grass','water','rough','gear-approach'].includes(q)){s.x=q==='water'?7000:q==='grass'?100:q==='rough'?300:0;s.z=500;s.y=surface(s.x,s.z)+2.1;s.speed=q==='rough'?82:84;s.pitch=q==='rough'?-.19:.04;s.vy=q==='rough'?-14:-3;s.throttle=.12;if(q==='gear-approach'){s.y=surface(s.x,s.z)+62;s.speed=110;s.pitch=-.10;s.vy=-11;s.throttle=.38;}}}previous={...s};visual=s;controls.throttle=s.throttle;resetInput();mode='play';$('overlay').hidden=true;$('hud').hidden=false;acc=0;camera(0,true);hud();}
-function menu(kind){mode=kind;resetInput();$('overlay').hidden=false;$('hud').hidden=true;$('guide').hidden=kind==='crash';$('air').textContent=kind==='pause'?'RESUME FLIGHT  →':'FREE FLIGHT  ↗';$('ground').textContent=kind==='pause'?'RESTART RUNWAY  →':'RUNWAY START  →';$('message').textContent=kind==='crash'?(s.crashKind==='water'?'Water impact. Find dry land for your next approach.':'Flight ended. Try a gentler approach or head back into the sky.'):kind==='pause'?'Flight paused. Resume when ready.':'The sky is yours. Find your line, open the throttle and feel the flight.';if(kind==='crash')$('guide').hidden=false;}
+function menu(kind){mode=kind;resetInput();$('overlay').hidden=false;$('hud').hidden=true;$('guide').hidden=kind==='crash';$('air').textContent=kind==='pause'?'RESUME FLIGHT  →':'FREE FLIGHT  ↗';$('ground').textContent=kind==='pause'?'RESTART RUNWAY  →':'RUNWAY START  →';$('message').textContent=kind==='crash'?(s.crashKind==='water'?'Water impact. Find dry land for your next approach.':'Flight ended. Try a gentler approach or head back into the sky.'):kind==='pause'?'Flight paused. Resume when ready.':'The sky is yours. Find your line, open the throttle and feel the flight.';if(kind==='crash')$('guide').hidden=false;applyPendingUpdate();}
 $('air').onclick=()=>{if(mode==='pause'){mode='play';$('overlay').hidden=true;$('hud').hidden=false;previous={...s};visual=s;acc=0;}else start(true);};$('ground').onclick=()=>start(false);$('pause').onclick=()=>menu('pause');
 function engine(){if(muted||mode!=='play'){if(soundGain&&audio)soundGain.gain.setTargetAtTime(0,audio.currentTime,.07);return;}if(!audio)return;const t=audio.currentTime;soundGain.gain.setTargetAtTime(.009+s.throttle*.07+s.boost*.09,t,.08);engineFilter.frequency.setTargetAtTime(65+s.speed*.9+s.throttle*310+s.boost*400,t,.08);engineTone.frequency.setTargetAtTime(24+s.throttle*55+s.boost*22,t,.08);}
 $('sound').onclick=async()=>{muted=!muted;$('sound').textContent=muted?'SOUND OFF':'SOUND ON';if(!muted){try{if(!audio){const A=window.AudioContext||window.webkitAudioContext;audio=new A();soundGain=audio.createGain();soundGain.gain.value=0;engineFilter=audio.createBiquadFilter();engineFilter.type='lowpass';const buf=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;const noise=audio.createBufferSource();noise.buffer=buf;noise.loop=true;noise.connect(engineFilter);engineTone=audio.createOscillator();engineTone.type='triangle';engineTone.connect(engineFilter);engineFilter.connect(soundGain);soundGain.connect(audio.destination);noise.start();engineTone.start();}await audio.resume();}catch{muted=true;$('sound').textContent='SOUND OFF';}}engine();};
@@ -219,4 +219,40 @@ function input(dt){const has=(...k)=>k.some(x=>keys.has(x));const r=Number(has('
 camera(0,true);
 function frame(now){const dt=Math.min(.08,(now-last)/1000||0);last=now;clock+=dt;if(mode==='play'){acc+=dt;const cmd=input(dt);while(acc>=1/120){previous={...s};step(s,cmd,1/120);acc-=1/120;}visual=interpolateFlight(previous,s,acc*120);camera(dt);hud();if(s.crash)beginCrash();}else if(mode==='impact'){if(updateCrash(crash,dt)){menu('crash');}else updateCrashCamera();}else if(mode==='menu'){camera(dt);}engine();const start=performance.now();render();renderMs=damp(renderMs,performance.now()-start,2,dt);if(renderMs>22)quality=0;else if(renderMs<9)quality=1;requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+// Fresh navigation comes from the network. Existing tabs check for updates
+// on launch, foregrounding and periodically; never interrupt an active flight.
+const loadedRelease=document.querySelector('meta[name="jetfighter-release"]').content;
+let pendingRelease=null,updateBusy=false,swRegistration=null,lastUpdateCheck=0;
+function applyPendingUpdate(){
+ if(!pendingRelease||!['menu','crash'].includes(mode)||pendingRelease===loadedRelease)return;
+ const next=pendingRelease;pendingRelease=null;
+ // Prevent reload loops if a CDN edge has not caught up yet.
+ try{const key='jetfighter-update-'+next;if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');}catch{}
+ location.reload();
+}
+async function workerRelease(){
+ const controller=navigator.serviceWorker.controller;if(!controller)return null;
+ return new Promise(resolve=>{const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();resolve(null);},1500);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data?.release??null);};try{controller.postMessage({type:'GET_RELEASE'},[channel.port2]);}catch{clearTimeout(timer);channel.port1.close();resolve(null);}});
+}
+async function checkForUpdate(force=false){
+ if(!swRegistration||updateBusy||!navigator.onLine||(!force&&Date.now()-lastUpdateCheck<15000))return;
+ lastUpdateCheck=Date.now();updateBusy=true;
+ try{
+  const manifest=await fetch('./release.json',{cache:'no-store'}).then(r=>r.ok?r.json():null);
+  if(!manifest?.release||!/^[a-f0-9]{16}$/.test(manifest.release))return;
+  if(manifest.release!==loadedRelease){
+   await swRegistration.update().catch(()=>{});
+   const active=await workerRelease();
+   if(active===manifest.release){pendingRelease=active;document.documentElement.dataset.updateReady=active;applyPendingUpdate();}
+  }else{pendingRelease=null;delete document.documentElement.dataset.updateReady;try{sessionStorage.removeItem('jetfighter-update-'+loadedRelease);}catch{}}
+ }catch{}finally{updateBusy=false;}
+}
+if('serviceWorker'in navigator&&location.protocol!=='file:'){
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{setTimeout(()=>checkForUpdate(true),250);});
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+  swRegistration=reg;checkForUpdate(true);
+  addEventListener('focus',()=>checkForUpdate(true));addEventListener('online',()=>checkForUpdate(true));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForUpdate(true);});
+  setInterval(()=>checkForUpdate(),60000);
+ }).catch(()=>{});
+}

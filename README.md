@@ -64,3 +64,6 @@ Online launches bypass cached HTML; offline launches use the last verified compl
 
 ### v0.5.4 — articulated flight controls
 Aircraft-local hinged wing flaperons, horizontal tail stabilators and twin vertical-tail rudders move with pitch, bank and steering. Surfaces settle smoothly to neutral; wing flaperons droop with gear deployment for approach/takeoff. Existing low-poly silhouette retained and flight physics unchanged. Release fingerprint regenerated for automatic updates.
+
+### v0.5.5 — speed and sound
+Denser coordinate-fixed terrain detail and vegetation, speed-dependent field of view, distance-driven peripheral airflow streaks, afterburner plume and wingtip vapour increase optical flow without modifying flight forces, speed or controls. Layered Web Audio turbine, exhaust and wind with compression, system-default media route, explicit gesture activation and remembered sound preference. Physical Bluetooth output and perceived speed require device acceptance.

@@ -1,4 +1,4 @@
-import {clamp,height,TILE,surface} from './flight.mjs?r=1cc7472f1aa088f0';
+import {clamp,height,TILE,surface} from './flight.mjs?r=f929b5e56327c2cf';
 export {TILE,surface};
 // Exact line-of-sight through the piecewise planar grid: evaluate all x/z
 // grid crossings and cell diagonals; between crossings height is linear.

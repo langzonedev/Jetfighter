@@ -284,4 +284,25 @@ export function interpolateFlight(previous,current,t){
  if(current.axes){const a=aircraftBasis(previous),b=aircraftBasis(current),f=unit(combine(a.forward,b.forward,1-t,t)),r=unit(cross(combine(a.up,b.up,1-t,t),f));out.axes={forward:f,right:r,up:unit(cross(f,r))};syncAngles(out);}
  return out;
 }
-export function chaseFocal(w,h,speed,boost=0){return Math.min(w*.8,h*1.16)*(1-clamp((speed-160)/240,0,1)*.07-boost*.045);}
+// Presentation only. The speed readout and actual trajectory remain unchanged.
+export function speedPresentation(s){
+ const speed=clamp((s.speed-110)/300,0,1),boost=clamp(s.boost??0,0,1);
+ const air=1-clamp(s.gear??0,0,1);
+ return {speed,boost,air,flow:clamp((speed*.83+boost*.28)*air,0,1),lens:1-(speed*.105+boost*.055)*air};
+}
+export function chaseFocal(w,h,speed,boost=0,gear=0){
+ return Math.min(w*.8,h*1.16)*speedPresentation({speed,boost,gear}).lens;
+}
+export function engineMix(s){
+ const speed=clamp(s.speed/420,0,1),power=clamp(s.throttle??0,0,1),boost=clamp(s.boost??0,0,1);
+ return {core:.065+power*.16+boost*.14,wind:.018+speed**1.7*.22,rumble:.015+power*.055+boost*.095,
+  coreHz:135+power*730+boost*590,windHz:420+speed*2150,rumbleHz:46+power*47+boost*30,toneHz:54+power*83+boost*32,
+  tone:.018+power*.025+boost*.015,master:.82};
+}
+// Dense, repeatable ground marks are tied to coordinates, never clock time.
+export function speedDetail(gx,gz){
+ const rnd=(x,z)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);};
+ const cell=62,x=(gx+.15+rnd(gx,gz)*.7)*cell,z=(gz+.15+rnd(gz,gx+4)*.7)*cell;
+ const size=2.5+rnd(gx+11,gz)*6,length=6+rnd(gx,gz+21)*15;
+ return {x,z,size,length,shade:rnd(gx+3,gz+7)};
+}

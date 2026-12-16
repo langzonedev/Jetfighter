@@ -24,3 +24,5 @@
 - v0.5.1: three visible wheels below fuselage on dry ground; retract smoothly after takeoff; extend on low approach before touchdown; fully hidden at cruise; no change to landing outcomes or active flight controls.
 
 - v0.5.4: visible symmetric tail movement on pull/push, differential wing trailing edges on roll, paired rudders on turning, approach droop, smooth neutral, rigid hinge geometry and no changes to flight/landing behaviour.
+
+- v0.5.5: actual flight path unchanged; more near-world optical flow, bounded FOV and peripheral streaks at speed; gear-down framing preserved; reduced-motion suppresses speed effects; audio responds to speed/power, mute and resume; physical Bluetooth acceptance remains open.

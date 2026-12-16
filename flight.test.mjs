@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {SURFACE_KEYS,updateControlSurfaces,controlGeometry,hingePoint,spawn,step,height,groundInfo,landingContact,updateGear,gearGeometry,GEAR_STANCE,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
+import {speedPresentation,engineMix,speedDetail,chaseFocal,SURFACE_KEYS,updateControlSurfaces,controlGeometry,hingePoint,spawn,step,height,groundInfo,landingContact,updateGear,gearGeometry,GEAR_STANCE,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
 const flat={roll:0,pitch:0,throttle:.65},dp=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
 const run=(s,c,t)=>{for(let i=0;i<Math.round(t*120);i++)step(s,c,1/120);return s;};
 const high=()=>Object.assign(spawn(true),{y:1600,speed:220});
@@ -144,3 +144,12 @@ for(const w of gearGeometry(1).wheels.slice(0,2))assert.ok(Math.abs(w.center[0])
  assert.ok(inv.stabilatorL===pull.stabilatorL&&inv.stabilatorR===pull.stabilatorR);
  const half=interpolateFlight(actuator,pull,.5);assert.ok(Math.abs(half.stabilatorL-pull.stabilatorL*.5)<1e-9);
  console.log('Six articulated control surfaces, local hinge rotation, approach flaps and neutral response passed');
+
+const taxiFX=speedPresentation({speed:40,boost:0,gear:1}),cruiseFX=speedPresentation({speed:155,boost:0,gear:0}),fastFX=speedPresentation({speed:420,boost:1,gear:0});
+assert.ok(taxiFX.flow===0&&taxiFX.lens===1&&fastFX.flow>cruiseFX.flow&&fastFX.lens<cruiseFX.lens);
+assert.ok(chaseFocal(900,420,420,1,1)===chaseFocal(900,420,155,0,1));
+const idleMix=engineMix({speed:40,throttle:0,boost:0}),maxMix=engineMix({speed:420,throttle:1,boost:1});
+for(const key of ['core','wind','rumble','coreHz','windHz','rumbleHz','toneHz'])assert.ok(maxMix[key]>idleMix[key]);
+assert.ok(maxMix.core+maxMix.wind+maxMix.rumble+maxMix.tone<1);
+for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){const d=speedDetail(x,z);assert.ok(d.x>x*62&&d.x<(x+1)*62&&d.z>z*62&&d.z<(z+1)*62&&JSON.stringify(d)===JSON.stringify(speedDetail(x,z)));}
+console.log('Bounded speed cues, stationary world detail and layered engine mix passed');

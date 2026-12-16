@@ -95,6 +95,14 @@ try{
  const splash=await read();assert.ok(splash.waterCrash&&splash.splashParticles>0);await page.waitForTimeout(350);await page.screenshot({path:'flight-water-splash.png'});
  await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).skips>0);
  await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).mode==='crash');reports.push('water splash, fire, skipping debris and delayed menu');
+ await start();const slowFX=(await read()).speedFX;await page.locator('#sound').click();
+ await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.audio.state==='running'&&!p.audio.muted&&p.audio.level>.3});
+ await touch('touchStart',[{x:700,y:300,id:2}]);await touch('touchMove',[{x:700,y:35,id:2}]);await touch('touchEnd',[]);
+ await wait(()=>{const p=JSON.parse(document.querySelector('#view').dataset.flight);return p.speed>350&&p.boost>.85&&p.speedFX.streaks>8});
+ const fast=await read();assert.ok(fast.speedFX.flow>slowFX.flow&&fast.speedFX.focal<slowFX.focal&&fast.audio.mix.wind>.12&&fast.audio.mix.core>.25);
+ await page.screenshot({path:'flight-high-speed.png'});
+ await page.locator('#sound').click();await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).audio.level<.025);
+ reports.push('speed-driven peripheral motion, stronger afterburner, audio activation and mute');
  await start();const pacing=await page.evaluate(()=>new Promise(resolve=>{const gaps=[];let last=performance.now();function frame(t){gaps.push(t-last);last=t;if(gaps.length>=120){gaps.shift();gaps.sort((a,b)=>a-b);resolve({medianMs:gaps[Math.floor(gaps.length*.5)],p95Ms:gaps[Math.floor(gaps.length*.95)],samples:gaps.length});}else requestAnimationFrame(frame);}requestAnimationFrame(frame);}));
  console.log('Emulated browser frame pacing: '+JSON.stringify(pacing));await page.screenshot({path:'flight-cruise.png'});
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.goto('http://127.0.0.1:8080/',{waitUntil:'networkidle'});await wait(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await page.getByRole('button',{name:/FREE FLIGHT/}).click();assert.ok(await page.locator('#hud').isVisible());reports.push('offline reopen');await context.close();

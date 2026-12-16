@@ -53,3 +53,6 @@ Main publishes tagged assets and release.json. Release stamping fingerprints shi
 
 ## v0.5.4 dynamic aircraft model
 Operator likes existing art and flight mechanics; requested responsive control surface animation. Split wing trailing edges and fin trailing sections into hinged geometry, animate stabilators, opposite roll flaperons, linked rudders and gear-dependent flap droop in fixed-step visual state. Preserve flight forces and camera. Unit tests check hinge distances, local signs, inverted pitch and neutral settling; Chromium captures active surface poses. Stamp release and push directly to main.
+
+## v0.5.5 speed perception and audio
+Operator reports 800 kt feels slow and Bluetooth audio absent. Preserve physical movement, camera attitude, gear and landing logic. Add coordinate-fixed near-world detail and stable vegetation, bounded gear-aware FOV, distance-driven peripheral airflow, longer afterburner plume, turbine/exhaust/wind layers with limiter. System-default output only; resume on gesture, truthful button state and saved opt-in. Browser verifies audio context/mute and speed response, but physical Bluetooth routing and subjective sound remain unverified. Direct main, stamped release.

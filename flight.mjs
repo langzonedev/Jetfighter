@@ -29,7 +29,7 @@ export function landingContact(s,g){
  if(g.slope>.39||a>.65||p<-.40||p>.48||sink>(strip?26:20)||s.speed>(strip?155:125))return 'impact';
  return sink>(strip?8:6)||a>.23||p<-.15||s.speed>(strip?115:90)||g.slope>.16?'rough':'safe';
 }
-export function spawn(air=false){return {x:0,y:air?430:5,z:air?850:-340,heading:0,pitch:0,bank:0,speed:air?155:0,throttle:air?.64:0,boost:0,vy:0,ground:!air,crash:false,landings:0,distance:0,rolling:false,looping:false,rollRate:0,pitchRate:0,turnRate:0,bankTurn:0,axes:null,groundKind:air?null:'runway',touchdown:null,landingTimer:0,crashKind:null,gear:air?0:1,gearDown:!air};}
+export function spawn(air=false){return {x:0,y:air?430:5,z:air?850:-340,heading:0,pitch:0,bank:0,speed:air?155:0,throttle:air?.64:0,boost:0,vy:0,ground:!air,crash:false,landings:0,distance:0,rolling:false,looping:false,rollRate:0,pitchRate:0,turnRate:0,bankTurn:0,axes:null,groundKind:air?null:'runway',touchdown:null,landingTimer:0,crashKind:null,gear:air?0:1,gearDown:!air,aileronL:0,aileronR:0,stabilatorL:0,stabilatorR:0,rudderL:0,rudderR:0};}
 const angleDamp=(a,b,k,dt)=>wrap(a+wrap(b-a)*(1-Math.exp(-k*dt)));
 export function step(s,cmd,dt){
  if(s.crash)return;
@@ -99,6 +99,7 @@ export function step(s,cmd,dt){
  }
  if(s.y>3400){s.y=3400;s.vy=Math.min(0,s.vy);}
  updateGear(s,dt);
+ updateControlSurfaces(s,{roll,pitch},dt);
 }
 
 // Automatic undercarriage is independent of flight forces and touchdown rules.
@@ -142,6 +143,57 @@ export function gearGeometry(extension){
  }
  return {faces,wheels};
 }
+
+ // Visual flight-control actuators. Commands are aircraft-relative, never
+ // horizon-relative. Positive angle = trailing edge down for horizontal
+ // surfaces; positive rudder = trailing edge to aircraft left.
+export const SURFACE_KEYS=['aileronL','aileronR','stabilatorL','stabilatorR','rudderL','rudderR'];
+export function updateControlSurfaces(s,cmd,dt){
+ const roll=clamp(cmd.roll||0,-1,1),pitch=clamp(cmd.pitch||0,-1,1);
+ const flap=(s.gear??0)*.19;
+ const yaw=s.ground?roll*.7:clamp(roll*.68+(s.turnRate??0)*.43+(s.bankTurn??0)*.12,-1,1);
+ const targets={
+  aileronL:clamp(flap+roll*.48,-.55,.65),aileronR:clamp(flap-roll*.48,-.55,.65),
+  stabilatorL:clamp(-pitch*.55+roll*.12,-.68,.68),stabilatorR:clamp(-pitch*.55-roll*.12,-.68,.68),
+  rudderL:yaw*.43,rudderR:yaw*.43
+ };
+ for(const key of SURFACE_KEYS){const now=s[key]??0,next=damp(now,targets[key],13,Math.max(0,dt));s[key]=Math.abs(next-targets[key])<.0001?targets[key]:next;}
+}
+// Rodrigues rotation around a fixed hinge. This is purely a mesh transform;
+// no surface deflection is fed back into the flight model.
+export function hingePoint(point,a,b,angle){
+ const axis=unit(b.map((v,i)=>v-a[i])),v=point.map((x,i)=>x-a[i]),c=Math.cos(angle),n=Math.sin(angle),crossed=cross(axis,v),along=dot(axis,v);
+ return a.map((x,i)=>x+v[i]*c+crossed[i]*n+axis[i]*along*(1-c));
+}
+// The fixed wing/tail mesh and these exact hinge endpoints share coordinates.
+// Original outline is retained at neutral. All right/left signs are local.
+export function controlGeometry(s){
+ const faces=[],surfaces=[];
+ for(const side of [-1,1]){
+  const suffix=side<0?'L':'R',p=(x,y,z)=>[x*side,y,z];
+  const add=(name,a,b,back,angle,orientation,top,bottom)=>{
+   const moved=back.map(v=>hingePoint(v,a,b,angle*orientation));
+   const poly=[a,b,...moved];
+   faces.push({c:top,p:poly,surface:name});
+   // Offset the undersurface a fraction of a metre along local normal.
+   const normal=unit(cross(b.map((x,i)=>x-a[i]),moved[0].map((x,i)=>x-a[i])));
+   const lower=poly.map(v=>v.map((x,i)=>x-normal[i]*.055));
+   faces.push({c:bottom,p:lower,surface:name});
+   for(let i=0;i<poly.length;i++){const j=(i+1)%poly.length;faces.push({c:'#667b86',p:[poly[i],poly[j],lower[j],lower[i]],surface:name});}
+   surfaces.push({name,angle,hinge:[a,b],rest:back,moved});
+  };
+  // Hinge axes point from inboard to outboard. Sign correction is
+  // opposite on each wing so positive deflection is always down.
+  add('aileron'+suffix,p(2.4,.18,-2.38),p(5.16,.045,-2.25),[p(5.05,.04,-3.0),p(2.4,.18,-3.1)],s['aileron'+suffix]??0,-side,'#a9bac2','#546a75');
+  // Entire horizontal tail panel pivots around its spanwise attachment.
+  add('stabilator'+suffix,p(1.5,.25,-3.1),p(3.6,.1,-4.7),[p(3.2,.1,-6),p(.9,.25,-5)],s['stabilator'+suffix]??0,-side,'#81959f','#475d69');
+  // Hinge follows the canted vertical stabilizer; both rudders move in
+  // the same aircraft-relative direction, not mirrored outwards.
+  add('rudder'+suffix,p(1.32,.51,-4.22),p(1.98,2.55,-4.83),[p(2.15,2.45,-5.5),p(1.55,.42,-5.1)],s['rudder'+suffix]??0,1,'#8297a1','#607681');
+ }
+ return {faces,surfaces};
+}
+
 // Flight-stick convention: pulling toward the pilot raises the nose.
 export function stickPitch(deltaY,scale){const v=deltaY/scale;return Math.sign(v)*clamp((Math.abs(v)-.06)/.94,0,1);}
 // Soft axis isolation: prevent small sideways thumb drift becoming a roll
@@ -225,7 +277,7 @@ export function cameraSpace(cam,v){
 }
 export function interpolateFlight(previous,current,t){
  const out={...current};
- for(const k of ['x','y','z','speed','boost','throttle','rollRate','pitchRate','turnRate','bankTurn','gear'])out[k]=mix(previous[k],current[k],t);
+ for(const k of ['x','y','z','speed','boost','throttle','rollRate','pitchRate','turnRate','bankTurn','gear',...SURFACE_KEYS])out[k]=mix(previous[k],current[k],t);
  for(const k of ['heading','pitch','bank'])out[k]=wrap(previous[k]+wrap(current[k]-previous[k])*t);
  // Touchdown must present a fully supported stance on the very first rendered frame.
  if(current.ground)out.gear=1;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {spawn,step,height,groundInfo,landingContact,updateGear,gearGeometry,GEAR_STANCE,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
+import {SURFACE_KEYS,updateControlSurfaces,controlGeometry,hingePoint,spawn,step,height,groundInfo,landingContact,updateGear,gearGeometry,GEAR_STANCE,stickPitch,chasePose,cameraSpace,aircraftBasis,interpolateFlight,stickAxes,cloudPuffs,rotateBody} from './flight.mjs';
 const flat={roll:0,pitch:0,throttle:.65},dp=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
 const run=(s,c,t)=>{for(let i=0;i<Math.round(t*120);i++)step(s,c,1/120);return s;};
 const high=()=>Object.assign(spawn(true),{y:1600,speed:220});
@@ -117,3 +117,30 @@ const contact=spawn(false),preContact={...contact,ground:false,gear:.2};assert.o
 
 const stance=spawn(false),groundCam={};chasePose(stance,groundCam,0,true);assert.ok(groundCam.y-stance.y<2);const airborne=spawn(true),flightCam={};chasePose(airborne,flightCam,0,true);assert.ok(Math.abs(flightCam.y-airborne.y-4.4)<1e-8);
 for(const w of gearGeometry(1).wheels.slice(0,2))assert.ok(Math.abs(w.center[0])>1.65&&w.center[2]<-2.5);
+
+ // Animated surfaces have independent local hinges and cannot affect flight.
+ const actuator=spawn(true),neutral=controlGeometry(actuator);
+ assert.ok(neutral.surfaces.length===6&&neutral.faces.length===36);
+ for(const o of neutral.surfaces)assert.ok(o.moved.every((v,i)=>Math.hypot(...v.map((x,j)=>x-o.rest[i][j]))<1e-9));
+ const drive=(roll,pitch,gear=0)=>{const v=spawn(true);v.gear=gear;for(let i=0;i<100;i++)updateControlSurfaces(v,{roll,pitch},1/120);return v;};
+ const pull=drive(0,1),push=drive(0,-1),rightRoll=drive(1,0),leftRoll=drive(-1,0),approach=drive(0,0,1);
+ assert.ok(pull.stabilatorL<-.5&&pull.stabilatorR<-.5&&push.stabilatorL>.5&&push.stabilatorR>.5);
+ assert.ok(rightRoll.aileronL>.43&&rightRoll.aileronR<-.43&&leftRoll.aileronL<-.43&&leftRoll.aileronR>.43);
+ assert.ok(rightRoll.rudderL>.25&&rightRoll.rudderR>.25&&leftRoll.rudderL<-.25&&leftRoll.rudderR<-.25);
+ assert.ok(approach.aileronL>.17&&approach.aileronR>.17);
+ for(const state of [pull,push,rightRoll,leftRoll,approach])for(const o of controlGeometry(state).surfaces){
+  const [a,b]=o.hinge;
+  for(let i=0;i<o.rest.length;i++)for(const hinge of [a,b])assert.ok(Math.abs(Math.hypot(...o.rest[i].map((v,j)=>v-hinge[j]))-Math.hypot(...o.moved[i].map((v,j)=>v-hinge[j])))<1e-9,'hinge rotation preserves panel geometry');
+ }
+ const pullGeom=controlGeometry(pull).surfaces.filter(o=>o.name.startsWith('stabilator'));
+ assert.ok(pullGeom.every(o=>o.moved[0][1]>o.rest[0][1]),'pull raises both tail trailing edges');
+ const rollGeom=controlGeometry(rightRoll).surfaces.filter(o=>o.name.startsWith('aileron'));
+ assert.ok(rollGeom[0].moved[0][1]<rollGeom[0].rest[0][1]&&rollGeom[1].moved[0][1]>rollGeom[1].rest[0][1],'right roll left aileron down and right up');
+ const rudderGeom=controlGeometry(rightRoll).surfaces.filter(o=>o.name.startsWith('rudder'));
+ assert.ok(rudderGeom.every(o=>o.moved[0][0]<o.rest[0][0]),'right rudder trailing edges left');
+ for(let i=0;i<120;i++)updateControlSurfaces(rightRoll,{roll:0,pitch:0},1/120);
+ assert.ok(SURFACE_KEYS.every(k=>Math.abs(rightRoll[k])<.001));
+ const inv=Object.assign(spawn(true),{bank:Math.PI});for(let i=0;i<100;i++)updateControlSurfaces(inv,{roll:0,pitch:1},1/120);
+ assert.ok(inv.stabilatorL===pull.stabilatorL&&inv.stabilatorR===pull.stabilatorR);
+ const half=interpolateFlight(actuator,pull,.5);assert.ok(Math.abs(half.stabilatorL-pull.stabilatorL*.5)<1e-9);
+ console.log('Six articulated control surfaces, local hinge rotation, approach flaps and neutral response passed');

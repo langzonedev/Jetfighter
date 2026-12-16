@@ -14,10 +14,11 @@ try{
  const release=async()=>{await touch('touchEnd',[]);await page.waitForTimeout(400);};
  await start();const first=await read();await gesture(0,85);await wait(a=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward.reduce((n,x,i)=>n+x*a[i],0)>.15,first.axes.up);await release();
  const held=await read();await page.waitForTimeout(600);assert.ok(dp(held.axes.forward,(await read()).axes.forward)>.9998);reports.push('touch pull-back raises nose; release holds');
+ await start();await gesture(0,85);await wait(()=>{const s=JSON.parse(document.querySelector('#view').dataset.flight).surfaces;return s.stabilatorL.angle<-.25&&s.stabilatorR.angle<-.25});const pullPanels=(await read()).surfaces;assert.ok(pullPanels.stabilatorL.moved[0][1]>pullPanels.stabilatorL.rest[0][1]&&pullPanels.stabilatorR.moved[0][1]>pullPanels.stabilatorR.rest[0][1]);await page.screenshot({path:'flight-surfaces-pull.png'});await release();await wait(()=>Math.abs(JSON.parse(document.querySelector('#view').dataset.flight).surfaces.stabilatorL.angle)<.015);reports.push('tail stabilators deflect together on pitch and return to neutral');
  await start();const down=await read();await gesture(0,-85);await wait(a=>JSON.parse(document.querySelector('#view').dataset.flight).axes.forward.reduce((n,x,i)=>n+x*a[i],0)<-.15,down.axes.up);await release();reports.push('touch push-forward lowers nose');
  await start();const roll=await read();await gesture(120,0);
  await wait(a=>JSON.parse(document.querySelector('#view').dataset.flight).axes.right.reduce((n,x,i)=>n+x*a[i],0)<-.20,roll.axes.up);
- await wait(()=>Math.abs(JSON.parse(document.querySelector('#view').dataset.flight).camRollLag)>.16);await page.screenshot({path:'flight-roll.png'});
+ await wait(()=>Math.abs(JSON.parse(document.querySelector('#view').dataset.flight).camRollLag)>.16);const panels=(await read()).surfaces;assert.ok(panels.aileronL.angle>.25&&panels.aileronR.angle<-.25&&panels.rudderL.angle>.15&&panels.rudderR.angle>.15);assert.ok(panels.aileronL.moved[0][1]<panels.aileronL.rest[0][1]&&panels.aileronR.moved[0][1]>panels.aileronR.rest[0][1]);await page.screenshot({path:'flight-roll.png'});reports.push('opposed wing control surfaces and linked twin rudders visibly move on right roll');
  await wait(()=>JSON.parse(document.querySelector('#view').dataset.flight).axes.up[1]<-.83);await release();const inverted=await read();assert.ok(inverted.axes.up[1]<-.65);
  await page.waitForTimeout(700);
  const beforePull=await read();await gesture(12,85);

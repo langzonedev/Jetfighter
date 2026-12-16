@@ -50,3 +50,6 @@ Operator screenshot shows gear obscured by tail on grass in portrait. v0.5.1 bro
 
 ## v0.5.3 browser update lifecycle
 Main publishes tagged assets and release.json. Release stamping fingerprints shipped source and worker, checks version consistency and asset hashes. Worker network-first navigation, exact-version asset cache, full verified install before skipWaiting/claim, retain previous cache, online foreground checks and safe-menu reload; no interruption during active play. Real Chromium upgrade/offline regression. Future releases must run npm run release:stamp before committing; CI checks it. Old cache-first clients may require a one-time reopen to migrate. Main branch only.
+
+## v0.5.4 dynamic aircraft model
+Operator likes existing art and flight mechanics; requested responsive control surface animation. Split wing trailing edges and fin trailing sections into hinged geometry, animate stabilators, opposite roll flaperons, linked rudders and gear-dependent flap droop in fixed-step visual state. Preserve flight forces and camera. Unit tests check hinge distances, local signs, inverted pitch and neutral settling; Chromium captures active surface poses. Stamp release and push directly to main.

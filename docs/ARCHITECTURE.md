@@ -18,3 +18,5 @@ v0.4.1: camera lateral kick is driven by actual roll/yaw and intentional diagona
 v0.4.2: world.mjs renders opaque terrain and props with depth testing in a transparent WebGL layer composited into Canvas 2D. Fixed triangular heightfield, fallback depth order and line-of-sight subdivision. crash.mjs owns bounded particle simulation; impact state isolates inputs, retains camera and renders effect before delayed menu. Offline shell includes both modules.
 
 v0.5.1: gear state is independent of flight forces and collision classification. Fixed-step continuous gear travel, altitude hysteresis, gearGeometry local mesh integrated with jet face ordering, visual-only ground wheel clearance offset.
+
+v0.5.4: six independent aircraft-local surface actuator values integrated with fixed timestep and render interpolation; controlGeometry uses exact fixed hinge endpoints and Rodrigues rotation. Visual-only, no aerodynamic feedback. Gear-linked approach droop, neutral damping, and linked twin rudders.

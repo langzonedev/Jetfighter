@@ -22,3 +22,5 @@
 - v0.4.2: foreground terrain occludes distant props regardless of draw order, fixed triangulation, fallback visibility; ground collision plays visible fire/smoke/debris for 3.2 seconds before menu; restart clears effect, normal landing does not explode, prior flight and PWA checks remain green.
 
 - v0.5.1: three visible wheels below fuselage on dry ground; retract smoothly after takeoff; extend on low approach before touchdown; fully hidden at cruise; no change to landing outcomes or active flight controls.
+
+- v0.5.4: visible symmetric tail movement on pull/push, differential wing trailing edges on roll, paired rudders on turning, approach droop, smooth neutral, rigid hinge geometry and no changes to flight/landing behaviour.

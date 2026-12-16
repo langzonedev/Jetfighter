@@ -178,3 +178,5 @@ const hitWater=makeImpact([7000,.18,500],[0,0,1],'missile');assert.ok(hitWater.w
 for(const lod of [0,1,2]){const tree=treeGeometry(20,5,40,10,.3,lod);assert.ok(tree.length>2&&tree.every(f=>f.pts.every(v=>v.every(Number.isFinite))));assert.ok(Math.abs(Math.max(...tree.flatMap(f=>f.pts.map(v=>v[1])))-33)<1e-9);assert.ok(tree.some(f=>f.pts.some(v=>v[1]===5)));}
 assert.ok(treeGeometry(20,5,40,10,.3,2).length>treeGeometry(20,5,40,10,.3,0).length);
 console.log('Arcade tap/hold controls, projectile effects, bounded unlimited fire and tree LOD passed');
+
+const boostShot=createCombat(),boostJet=Object.assign(spawn(true),{speed:420});firePress(boostShot,'tap');assert.ok(fireRelease(boostShot,'tap',boostJet));const startZ=boostShot.missiles[0].p[2];stepCombat(boostShot,boostJet,1/120);assert.ok(boostShot.missiles[0].p[2]-startZ>boostJet.speed/120,'missile visually pulls ahead even at full afterburner');

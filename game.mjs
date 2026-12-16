@@ -1,7 +1,7 @@
-import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight,gearGeometry,GEAR_STANCE,controlGeometry,SURFACE_KEYS,speedPresentation,engineMix,exhaustProfile} from './flight.mjs?r=def4281be6f15050';
-import {TILE,surface,terrainVisible,createWorldRenderer,fallbackFaces,treeGeometry} from './world.mjs?r=def4281be6f15050';
-import {CRASH_DURATION,makeCrash,updateCrash} from './crash.mjs?r=def4281be6f15050';
-import {createCombat,firePress,fireRelease,fireCancel,stepCombat,combatEvidence} from './combat.mjs?r=def4281be6f15050';
+import {clamp,mix,damp,wrap,spawn,step,height,runway,stickPitch,stickAxes,cloudPuffs,chasePose,chaseFocal,cameraSpace,aircraftBasis,interpolateFlight,gearGeometry,GEAR_STANCE,controlGeometry,SURFACE_KEYS,speedPresentation,engineMix,exhaustProfile} from './flight.mjs?r=621ecf6487c716d8';
+import {TILE,surface,terrainVisible,createWorldRenderer,fallbackFaces,treeGeometry} from './world.mjs?r=621ecf6487c716d8';
+import {CRASH_DURATION,makeCrash,updateCrash} from './crash.mjs?r=621ecf6487c716d8';
+import {createCombat,firePress,fireRelease,fireCancel,stepCombat,combatEvidence} from './combat.mjs?r=621ecf6487c716d8';
 const $=id=>document.getElementById(id), canvas=$('view'), ctx=canvas.getContext('2d',{alpha:false});
 let W=0,H=0,D=1,F=1, s=spawn(true), cam={x:0,y:0,z:0,h:0,p:0,r:0}, mode='menu', last=0,acc=0, clock=0, renderMs=0, quality=1, controls={roll:0,pitch:0,throttle:.64}, fingers=new Map(), keys=new Set(), muted=true, audio=null, soundGain=null, engineFilter=null, engineTone=null, audioMix=null, audioStarting=false,audioWanted=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,5 +1,5 @@
-import {clamp,aircraftBasis,surface} from './flight.mjs?r=def4281be6f15050';
-import {makeImpact,updateCrash} from './crash.mjs?r=def4281be6f15050';
+import {clamp,aircraftBasis,surface} from './flight.mjs?r=621ecf6487c716d8';
+import {makeImpact,updateCrash} from './crash.mjs?r=621ecf6487c716d8';
 export const FIRE_HOLD=.25;
 export function createCombat(){return {trigger:null,missileCooldown:0,gunCooldown:0,missiles:[],rounds:[],shells:[],smoke:[],flashes:[],bursts:[],sounds:[],shots:0,roundsFired:0,impacts:0,side:1};}
 const point=(s,v)=>{const b=aircraftBasis(s);return [s.x,s.y,s.z].map((x,i)=>x+b.right[i]*v[0]+b.up[i]*v[1]+b.forward[i]*v[2]);};
@@ -14,7 +14,7 @@ export function fireRelease(c,owner,s,reduced=false){
 }
 function launchMissile(c,s,reduced){
  const basis=aircraftBasis(s),side=c.side=-c.side,pos=point(s,[side*2.2,-.42,.15]);
- c.missiles.push({p:pos,prev:[...pos],dir:[...basis.forward],age:0,trail:[],smokeClock:0});
+ c.missiles.push({p:pos,prev:[...pos],dir:[...basis.forward],launchSpeed:s.speed,age:0,trail:[],smokeClock:0});
  cap(c.missiles,16);c.shots++;c.missileCooldown=.32;
  c.flashes.push({p:[...pos],age:0,life:.18,size:1.1,kind:'launch'});cap(c.flashes,12);sound(c,'launch');
 }
@@ -50,7 +50,7 @@ export function stepCombat(c,s,dt,reduced=false){
  }
  for(const m of c.missiles){
   m.age+=dt;m.prev=m.p;
-  const velocity=230+310*clamp(m.age/.65,0,1);
+  const ramp=clamp(m.age/.65,0,1),velocity=Math.max(230+310*ramp,m.launchSpeed+55+160*ramp);
   m.p=m.p.map((x,i)=>x+m.dir[i]*velocity*dt);
   const hit=groundHit(m.prev,m.p);
   if(hit){impact(c,hit,m.dir,'missile',reduced);m.dead=true;continue;}

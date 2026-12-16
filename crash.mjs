@@ -1,5 +1,5 @@
-import {clamp,height,aircraftBasis} from './flight.mjs?r=def4281be6f15050';
-import {surface} from './world.mjs?r=def4281be6f15050';
+import {clamp,height,aircraftBasis} from './flight.mjs?r=621ecf6487c716d8';
+import {surface} from './world.mjs?r=621ecf6487c716d8';
 export const CRASH_DURATION=3.2;
 const floor=(x,z)=>surface(x,z);
 export function makeCrash(s,reduced=false){
